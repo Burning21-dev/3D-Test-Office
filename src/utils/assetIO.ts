@@ -1,8 +1,16 @@
 import * as XLSX from 'xlsx';
-import type { AssetItem, AssetStatus, Vec3 } from '../types/asset';
+import {
+  DEFAULT_MAIN_ROOM,
+  type AssetItem,
+  type AssetStatus,
+  type RoomConfig,
+  type RoomTemplate,
+  type Vec3,
+} from '../types/asset';
 
 const COLUMN_ALIASES: Record<string, string[]> = {
   id: ['id', 'asset_id', 'id_aset', 'no', 'nomor', 'row_id'],
+  roomId: ['room_id', 'roomid', 'id_ruangan'],
   code: [
     'code',
     'kode',
@@ -117,14 +125,22 @@ function parseNum(val: unknown): number | null {
   return Number.isFinite(parsed) ? Number(parsed.toFixed(2)) : null;
 }
 
-export function generateSpacedPositions(count: number): Vec3[] {
+export function generateSpacedPositions(
+  count: number,
+  roomWidth = 8,
+  roomLength = 11
+): Vec3[] {
   if (count <= 0) return [];
-  const xMin = -3.1;
-  const xMax = 3.1;
-  const zMin = -4.2;
-  const zMax = 4.2;
+  const padX = Math.min(0.9, roomWidth * 0.14);
+  const padZ = Math.min(1.0, roomLength * 0.14);
+  const xMin = -roomWidth / 2 + padX;
+  const xMax = roomWidth / 2 - padX;
+  const zMin = -roomLength / 2 + padZ;
+  const zMax = roomLength / 2 - padZ;
 
-  const aspect = (xMax - xMin) / (zMax - zMin);
+  const spanX = Math.max(1, xMax - xMin);
+  const spanZ = Math.max(1, zMax - zMin);
+  const aspect = spanX / spanZ;
   const cols = Math.max(1, Math.ceil(Math.sqrt(count * aspect)));
   const rows = Math.max(1, Math.ceil(count / cols));
 
@@ -134,9 +150,9 @@ export function generateSpacedPositions(count: number): Vec3[] {
     const row = Math.floor(i / cols);
     const tx = cols === 1 ? 0.5 : col / (cols - 1);
     const tz = rows === 1 ? 0.5 : row / (rows - 1);
-    const x = Number((xMin + tx * (xMax - xMin)).toFixed(2));
-    const z = Number((zMin + tz * (zMax - zMin)).toFixed(2));
-    positions.push([x, 0.85, z]);
+    const x = Number((xMin + tx * spanX).toFixed(2));
+    const z = Number((zMin + tz * spanZ).toFixed(2));
+    positions.push([x, 0.78, z]);
   }
   return positions;
 }
@@ -177,7 +193,12 @@ function parseRowPosition(row: Record<string, unknown>): Vec3 | null {
   return null;
 }
 
-function normalizeRowsToAssets(rawRows: Record<string, unknown>[]): AssetItem[] {
+function normalizeRowsToAssets(
+  rawRows: Record<string, unknown>[],
+  defaultRoomId: string,
+  roomWidth = 8,
+  roomLength = 11
+): { assets: AssetItem[]; hadMissingCoords: boolean } {
   const normalizedRows = rawRows
     .map((row) => {
       const out: Record<string, unknown> = {};
@@ -195,7 +216,7 @@ function normalizeRowsToAssets(rawRows: Record<string, unknown>[]): AssetItem[] 
     return pos;
   });
 
-  const fallbacks = generateSpacedPositions(missingIndices.length);
+  const fallbacks = generateSpacedPositions(missingIndices.length, roomWidth, roomLength);
   const fallbackMap = new Map<number, Vec3>();
   missingIndices.forEach((rowIdx, i) => {
     fallbackMap.set(rowIdx, fallbacks[i]);
@@ -203,9 +224,10 @@ function normalizeRowsToAssets(rawRows: Record<string, unknown>[]): AssetItem[] 
 
   const usedIds = new Set<string>();
 
-  return normalizedRows.map((row, index) => {
+  const assets = normalizedRows.map((row, index) => {
     const numStr = String(index + 1).padStart(3, '0');
     const rawId = getField(row, 'id');
+    const rawRoomId = getField(row, 'roomId');
     const rawCode = getField(row, 'code');
     const rawName = getField(row, 'name');
     const rawCategory = getField(row, 'category');
@@ -240,17 +262,20 @@ function normalizeRowsToAssets(rawRows: Record<string, unknown>[]): AssetItem[] 
 
     return {
       id,
+      roomId: rawRoomId ? String(rawRoomId).trim() : defaultRoomId,
       code: rawCode ? String(rawCode).trim() : `AST-${numStr}`,
       name: rawName ? String(rawName).trim() : `Aset Kantor ${numStr}`,
       category: rawCategory ? String(rawCategory).trim() : 'Umum',
       brand: rawBrand ? String(rawBrand).trim() : '-',
       serial: rawSerial ? String(rawSerial).trim() : '-',
       status: normalizeStatus(rawStatus),
-      position: parsedCoords[index] ?? fallbackMap.get(index) ?? [0, 0.85, 0],
+      position: parsedCoords[index] ?? fallbackMap.get(index) ?? [0, 0.78, 0],
       notes: rawNotes ? String(rawNotes).trim() : '',
       ...(model3d ? { model3d } : {}),
     };
   });
+
+  return { assets, hadMissingCoords: missingIndices.length > 0 };
 }
 
 function getDateStamp(): string {
@@ -259,6 +284,15 @@ function getDateStamp(): string {
   const m = String(now.getMonth() + 1).padStart(2, '0');
   const d = String(now.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
+}
+
+function slugifyName(name: string): string {
+  return (
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'ruangan'
+  );
 }
 
 function triggerDownload(blob: Blob, filename: string): void {
@@ -272,10 +306,16 @@ function triggerDownload(blob: Blob, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function exportAssetsToJson(assets: AssetItem[]): void {
-  const jsonText = JSON.stringify(assets, null, 2);
+export function exportWorkspaceToJson(rooms: RoomConfig[], assets: AssetItem[]): void {
+  const payload = {
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    rooms,
+    assets,
+  };
+  const jsonText = JSON.stringify(payload, null, 2);
   const blob = new Blob([jsonText], { type: 'application/json;charset=utf-8' });
-  triggerDownload(blob, `peta-aset-kantor-${getDateStamp()}.json`);
+  triggerDownload(blob, `peta-aset-kantor-backup-${getDateStamp()}.json`);
 }
 
 function escapeCsvCell(value: unknown): string {
@@ -286,8 +326,20 @@ function escapeCsvCell(value: unknown): string {
   return str;
 }
 
-export function exportAssetsToCsv(assets: AssetItem[]): void {
-  const headers = ['id', 'code', 'name', 'category', 'brand', 'serial', 'status', 'notes', 'x', 'y', 'z'];
+export function exportAssetsToCsv(assets: AssetItem[], roomName?: string): void {
+  const headers = [
+    'id',
+    'code',
+    'name',
+    'category',
+    'brand',
+    'serial',
+    'status',
+    'notes',
+    'x',
+    'y',
+    'z',
+  ];
   const lines = [headers.join(',')];
 
   for (const asset of assets) {
@@ -307,18 +359,102 @@ export function exportAssetsToCsv(assets: AssetItem[]): void {
     lines.push(row.map(escapeCsvCell).join(','));
   }
 
-  // Include UTF-8 BOM so Microsoft Excel opens Indonesian characters cleanly
   const csvContent = `\uFEFF${lines.join('\r\n')}`;
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
-  triggerDownload(blob, `inventaris-aset-kantor-${getDateStamp()}.csv`);
+  const suffix = roomName ? `-${slugifyName(roomName)}` : '';
+  triggerDownload(blob, `inventaris${suffix}-${getDateStamp()}.csv`);
 }
 
-export async function parseImportFile(file: File): Promise<AssetItem[]> {
+export interface ParsedImportPayload {
+  kind: 'workspace_backup' | 'room_sheet';
+  rooms?: RoomConfig[];
+  assets: AssetItem[];
+  suggestedRoomName: string;
+}
+
+function inferRoomNameFromFilename(filename: string): string {
+  const base = filename.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+  if (!base) return 'Ruangan Baru';
+  return base
+    .split(/\s+/)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+}
+
+function normalizeRoomConfig(raw: Record<string, unknown>, idx: number): RoomConfig {
+  const validTemplates: RoomTemplate[] = [
+    'main_office',
+    'meeting_room',
+    'empty_room',
+    'custom_glb',
+  ];
+  const tpl = validTemplates.includes(raw.template as RoomTemplate)
+    ? (raw.template as RoomTemplate)
+    : 'empty_room';
+
+  return {
+    id: typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : `room-${idx + 1}`,
+    name:
+      typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : `Ruangan ${idx + 1}`,
+    floorLabel: typeof raw.floorLabel === 'string' ? raw.floorLabel.trim() : undefined,
+    template: tpl,
+    width: typeof raw.width === 'number' && raw.width >= 3 ? raw.width : 8,
+    length: typeof raw.length === 'number' && raw.length >= 3 ? raw.length : 10,
+    glbDataUrl: typeof raw.glbDataUrl === 'string' ? raw.glbDataUrl : undefined,
+    glbName: typeof raw.glbName === 'string' ? raw.glbName : undefined,
+  };
+}
+
+export async function parseImportFile(
+  file: File,
+  targetRoom: RoomConfig = DEFAULT_MAIN_ROOM
+): Promise<ParsedImportPayload> {
   const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+  const suggestedRoomName = inferRoomNameFromFilename(file.name);
 
   if (ext === 'json') {
     const text = await file.text();
     const parsed: unknown = JSON.parse(text);
+
+    // Multi-room full workspace backup format ({ rooms: [...], assets: [...] })
+    if (
+      typeof parsed === 'object' &&
+      parsed !== null &&
+      'rooms' in parsed &&
+      'assets' in parsed &&
+      Array.isArray((parsed as { rooms: unknown }).rooms) &&
+      Array.isArray((parsed as { assets: unknown }).assets)
+    ) {
+      const rawRooms = (parsed as { rooms: unknown[] }).rooms.filter(
+        (r): r is Record<string, unknown> => typeof r === 'object' && r !== null
+      );
+      const rooms = rawRooms.map(normalizeRoomConfig);
+      if (rooms.length === 0) rooms.push(DEFAULT_MAIN_ROOM);
+
+      const rawAssets = (parsed as { assets: unknown[] }).assets.filter(
+        (item): item is Record<string, unknown> => typeof item === 'object' && item !== null
+      );
+      const { assets } = normalizeRowsToAssets(
+        rawAssets,
+        rooms[0].id,
+        rooms[0].width,
+        rooms[0].length
+      );
+
+      const validRoomIds = new Set(rooms.map((r) => r.id));
+      const fixedAssets = assets.map((a) =>
+        validRoomIds.has(a.roomId) ? a : { ...a, roomId: rooms[0].id }
+      );
+
+      return {
+        kind: 'workspace_backup',
+        rooms,
+        assets: fixedAssets,
+        suggestedRoomName,
+      };
+    }
+
+    // Legacy single-room JSON array or { assets: [...] }
     const list = Array.isArray(parsed)
       ? parsed
       : typeof parsed === 'object' &&
@@ -329,17 +465,22 @@ export async function parseImportFile(file: File): Promise<AssetItem[]> {
         : null;
 
     if (!list) {
-      throw new Error('Format JSON harus berupa array daftar aset.');
+      throw new Error('Format JSON harus berupa array daftar aset atau backup multi-ruangan.');
     }
 
     const rows = list.filter(
       (item): item is Record<string, unknown> => typeof item === 'object' && item !== null
     );
-    const assets = normalizeRowsToAssets(rows);
+    const { assets } = normalizeRowsToAssets(
+      rows,
+      targetRoom.id,
+      targetRoom.width,
+      targetRoom.length
+    );
     if (assets.length === 0) {
       throw new Error('File JSON tidak berisi data aset yang valid.');
     }
-    return assets;
+    return { kind: 'room_sheet', assets, suggestedRoomName };
   }
 
   if (ext === 'csv' || ext === 'xlsx' || ext === 'xls') {
@@ -351,12 +492,17 @@ export async function parseImportFile(file: File): Promise<AssetItem[]> {
     }
     const sheet = workbook.Sheets[firstSheetName];
     const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: '' });
-    const assets = normalizeRowsToAssets(rows);
+    const { assets } = normalizeRowsToAssets(
+      rows,
+      targetRoom.id,
+      targetRoom.width,
+      targetRoom.length
+    );
     if (assets.length === 0) {
       throw new Error('Tidak ditemukan baris aset yang valid pada file tersebut.');
     }
-    return assets;
+    return { kind: 'room_sheet', assets, suggestedRoomName };
   }
 
-  throw new Error('Format file tidak didukung. Gunakan file .json, .csv, atau .xlsx.');
+  throw new Error('Format file tidak didukung. Gunakan file .xlsx, .xls, .csv, atau .json.');
 }

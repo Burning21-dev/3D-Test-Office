@@ -1,22 +1,32 @@
 import { useEffect, useRef } from 'react';
-import { PackageSearch, Search, X } from 'lucide-react';
+import { Building2, PackageSearch, Search, Upload, X } from 'lucide-react';
 import { useAssetStore } from '../../store/useAssetStore';
-import { STATUS_LIST, STATUS_META, type AssetItem, type AssetStatus } from '../../types/asset';
+import {
+  STATUS_LIST,
+  STATUS_META,
+  type AssetItem,
+  type AssetStatus,
+  type RoomConfig,
+} from '../../types/asset';
 
 interface AssetSidebarProps {
+  activeRoom: RoomConfig;
   allAssets: AssetItem[];
   filteredAssets: AssetItem[];
   categories: string[];
   mobileOpen: boolean;
   onCloseMobile: () => void;
+  onTriggerImportForRoom: () => void;
 }
 
 export function AssetSidebar({
+  activeRoom,
   allAssets,
   filteredAssets,
   categories,
   mobileOpen,
   onCloseMobile,
+  onTriggerImportForRoom,
 }: AssetSidebarProps) {
   const selectedAssetId = useAssetStore((s) => s.selectedAssetId);
   const hoveredAssetId = useAssetStore((s) => s.hoveredAssetId);
@@ -32,7 +42,6 @@ export function AssetSidebar({
 
   const itemRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
 
-  // Two-way sync: scroll highlighted asset into view when clicked in 3D
   useEffect(() => {
     if (!selectedAssetId) return;
     const node = itemRefs.current.get(selectedAssetId);
@@ -60,8 +69,20 @@ export function AssetSidebar({
 
   return (
     <aside className={`sidebar ${mobileOpen ? 'is-open' : ''}`} aria-label="Daftar Aset Kantor">
+      <div className="sidebar__room-strip">
+        <div className="sidebar__room-info">
+          <Building2 size={13} />
+          <span className="sidebar__room-name">{activeRoom.name}</span>
+          {activeRoom.floorLabel && (
+            <span className="sidebar__room-floor">{activeRoom.floorLabel}</span>
+          )}
+        </div>
+        <span className="sidebar__room-dim">
+          {activeRoom.width}×{activeRoom.length}m
+        </span>
+      </div>
+
       <div className="sidebar__header">
-        {/* Clickable status summary strip */}
         <div className="stats-strip">
           <button
             id="filter-stat-all"
@@ -93,7 +114,6 @@ export function AssetSidebar({
           })}
         </div>
 
-        {/* Search input */}
         <div className="search-box">
           <Search size={15} className="search-box__icon" />
           <input
@@ -116,7 +136,6 @@ export function AssetSidebar({
           )}
         </div>
 
-        {/* Category & Status dropdown filters */}
         <div className="filter-row">
           <select
             id="select-category-filter"
@@ -165,11 +184,31 @@ export function AssetSidebar({
         {filteredAssets.length === 0 ? (
           <div className="sidebar__empty">
             <PackageSearch size={28} strokeWidth={1.6} />
-            <p>Tidak ada aset yang cocok dengan filter pencarian.</p>
-            {hasFilters && (
-              <button type="button" className="btn" onClick={handleResetFilters}>
-                Tampilkan Semua Aset
-              </button>
+            {allAssets.length === 0 ? (
+              <>
+                <p>
+                  Ruangan <strong>{activeRoom.name}</strong> belum memiliki aset. Klik{' '}
+                  <strong>Tambah Pin</strong> di 3D atau unggah file Excel/CSV untuk ruangan ini.
+                </p>
+                <button
+                  id="btn-empty-import-excel"
+                  type="button"
+                  className="btn btn--primary"
+                  onClick={onTriggerImportForRoom}
+                >
+                  <Upload size={14} />
+                  <span>Upload Excel / CSV Ruangan Ini</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <p>Tidak ada aset yang cocok dengan filter pencarian.</p>
+                {hasFilters && (
+                  <button type="button" className="btn" onClick={handleResetFilters}>
+                    Tampilkan Semua Aset
+                  </button>
+                )}
+              </>
             )}
           </div>
         ) : (

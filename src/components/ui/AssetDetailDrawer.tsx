@@ -34,6 +34,7 @@ interface FormDraft {
   brand: string;
   serial: string;
   status: AssetStatus;
+  roomId: string;
   x: string;
   y: string;
   z: string;
@@ -53,6 +54,7 @@ function assetToDraft(asset: AssetItem): FormDraft {
     brand: asset.brand,
     serial: asset.serial,
     status: asset.status,
+    roomId: asset.roomId,
     x: String(asset.position[0]),
     y: String(asset.position[1]),
     z: String(asset.position[2]),
@@ -65,7 +67,7 @@ function assetToDraft(asset: AssetItem): FormDraft {
   };
 }
 
-function newAssetDraft(pos: Vec3, suggestedCode: string): FormDraft {
+function newAssetDraft(pos: Vec3, suggestedCode: string, roomId: string): FormDraft {
   return {
     code: suggestedCode,
     name: '',
@@ -73,6 +75,7 @@ function newAssetDraft(pos: Vec3, suggestedCode: string): FormDraft {
     brand: '',
     serial: '',
     status: 'Active',
+    roomId,
     x: String(pos[0]),
     y: String(pos[1]),
     z: String(pos[2]),
@@ -88,6 +91,7 @@ interface AssetDetailFormProps {
   isCreateMode: boolean;
   selectedAsset: AssetItem | null;
   activePosition: Vec3;
+  activeRoomId: string;
   suggestedCode: string;
 }
 
@@ -96,10 +100,12 @@ function AssetDetailForm({
   isCreateMode,
   selectedAsset,
   activePosition,
+  activeRoomId,
   suggestedCode,
 }: AssetDetailFormProps) {
   const glbInputRef = useRef<HTMLInputElement | null>(null);
 
+  const rooms = useAssetStore((s) => s.rooms);
   const interactionMode = useAssetStore((s) => s.interactionMode);
   const selectAsset = useAssetStore((s) => s.selectAsset);
   const focusOnPosition = useAssetStore((s) => s.focusOnPosition);
@@ -111,7 +117,9 @@ function AssetDetailForm({
   const showToast = useAssetStore((s) => s.showToast);
 
   const [draft, setDraft] = useState<FormDraft>(() =>
-    selectedAsset ? assetToDraft(selectedAsset) : newAssetDraft(activePosition, suggestedCode)
+    selectedAsset
+      ? assetToDraft(selectedAsset)
+      : newAssetDraft(activePosition, suggestedCode, activeRoomId)
   );
   const [prevCoordsKey, setPrevCoordsKey] = useState(activePosition.join(','));
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -212,6 +220,7 @@ function AssetDetailForm({
       brand: draft.brand.trim() || '-',
       serial: draft.serial.trim() || '-',
       status: draft.status,
+      roomId: draft.roomId || activeRoomId,
       position,
       notes: draft.notes.trim(),
       model3d,
@@ -534,6 +543,25 @@ function AssetDetailForm({
           </div>
         </div>
 
+        {rooms.length > 1 && (
+          <div className="form-field">
+            <label htmlFor="field-room">Ruangan</label>
+            <select
+              id="field-room"
+              className="select-field"
+              value={draft.roomId}
+              onChange={(e) => setDraft((prev) => ({ ...prev, roomId: e.target.value }))}
+            >
+              {rooms.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                  {r.floorLabel ? ` (${r.floorLabel})` : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
         <div className="form-field">
           <label htmlFor="field-notes">Catatan Lokasi / Kondisi</label>
           <textarea
@@ -605,6 +633,7 @@ function AssetDetailForm({
 
 export function AssetDetailDrawer({ categories }: AssetDetailDrawerProps) {
   const assets = useAssetStore((s) => s.assets);
+  const activeRoomId = useAssetStore((s) => s.activeRoomId);
   const selectedAssetId = useAssetStore((s) => s.selectedAssetId);
   const interactionMode = useAssetStore((s) => s.interactionMode);
   const pendingPlacement = useAssetStore((s) => s.pendingPlacement);
@@ -620,14 +649,17 @@ export function AssetDetailDrawer({ categories }: AssetDetailDrawerProps) {
     ? pendingPlacement
     : selectedAsset?.position ?? [0, 0.78, 0];
 
+  const roomAssets = assets.filter((a) => a.roomId === activeRoomId);
+
   return (
     <AssetDetailForm
-      key={isCreateMode ? 'create-new' : selectedAsset?.id ?? 'none'}
+      key={isCreateMode ? `create-new-${activeRoomId}` : selectedAsset?.id ?? 'none'}
       categories={categories}
       isCreateMode={isCreateMode}
       selectedAsset={selectedAsset}
       activePosition={activePosition}
-      suggestedCode={generateNextAssetCode(assets)}
+      activeRoomId={activeRoomId}
+      suggestedCode={generateNextAssetCode(roomAssets.length > 0 ? roomAssets : assets)}
     />
   );
 }

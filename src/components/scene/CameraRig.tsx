@@ -6,8 +6,8 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { useAssetStore } from '../../store/useAssetStore';
 import { DEFAULT_CAMERA_VIEW } from '../../types/asset';
 
-const TARGET_MIN = new THREE.Vector3(-4.4, 0.15, -5.8);
-const TARGET_MAX = new THREE.Vector3(4.4, 2.8, 5.8);
+const TARGET_MIN = new THREE.Vector3(-10.5, 0.15, -10.5);
+const TARGET_MAX = new THREE.Vector3(10.5, 3.2, 10.5);
 
 export function CameraRig() {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
@@ -97,7 +97,7 @@ export function CameraRig() {
       zoomSpeed={0.9}
       panSpeed={0.8}
       minDistance={2.2}
-      maxDistance={18.5}
+      maxDistance={26}
       minPolarAngle={0.12}
       maxPolarAngle={Math.PI / 2 - 0.04}
     />

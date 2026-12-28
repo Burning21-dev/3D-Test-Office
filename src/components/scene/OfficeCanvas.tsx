@@ -23,14 +23,16 @@ import {
   STATUS_META,
   type AssetItem,
   type CameraPresetKey,
+  type RoomConfig,
   type Vec3,
 } from '../../types/asset';
 
 interface OfficeCanvasProps {
+  activeRoom: RoomConfig;
   visibleAssets: AssetItem[];
 }
 
-export function OfficeCanvas({ visibleAssets }: OfficeCanvasProps) {
+export function OfficeCanvas({ activeRoom, visibleAssets }: OfficeCanvasProps) {
   const [hoverPoint, setHoverPoint] = useState<Vec3 | null>(null);
 
   const selectedAssetId = useAssetStore((s) => s.selectedAssetId);
@@ -74,7 +76,10 @@ export function OfficeCanvas({ visibleAssets }: OfficeCanvasProps) {
     [interactionMode, selectedAssetId, setPendingPlacement, updateAsset]
   );
 
-  const presetKeys: CameraPresetKey[] = ['overview', 'top', 'wardrobe', 'window', 'pantry'];
+  const presetKeys: CameraPresetKey[] =
+    activeRoom.template === 'main_office'
+      ? ['overview', 'top', 'wardrobe', 'window', 'pantry']
+      : ['overview', 'top', 'window'];
 
   return (
     <div
@@ -127,8 +132,9 @@ export function OfficeCanvas({ visibleAssets }: OfficeCanvasProps) {
           far={4}
         />
 
-        {/* 3D Room (Automatic /public/office.glb or Photo-Matched Procedural Room) */}
+        {/* 3D Room (Active room template or custom GLB) */}
         <RoomModelLoader
+          activeRoom={activeRoom}
           interactiveSurface={interactiveSurface}
           onSurfaceHover={handleSurfaceHover}
           onSurfaceClick={handleSurfaceClick}

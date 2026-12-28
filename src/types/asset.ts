@@ -2,6 +2,85 @@ export type AssetStatus = 'Active' | 'Maintenance' | 'Broken';
 
 export type Vec3 = [number, number, number];
 
+export type RoomTemplate = 'main_office' | 'meeting_room' | 'empty_room' | 'custom_glb';
+
+export interface RoomConfig {
+  id: string;
+  name: string;
+  floorLabel?: string;
+  template: RoomTemplate;
+  width: number;
+  length: number;
+  glbDataUrl?: string;
+  glbName?: string;
+}
+
+export interface RoomTemplateOption {
+  value: RoomTemplate;
+  label: string;
+  description: string;
+  defaultWidth: number;
+  defaultLength: number;
+}
+
+export const ROOM_TEMPLATE_OPTIONS: RoomTemplateOption[] = [
+  {
+    value: 'empty_room',
+    label: 'Ruangan Kosong (Kustom)',
+    description: 'Lantai keramik, jendela & AC — siap diisi objek 3D atau pin dari Excel.',
+    defaultWidth: 8,
+    defaultLength: 9,
+  },
+  {
+    value: 'meeting_room',
+    label: 'Ruang Rapat',
+    description: 'Dilengkapi meja rapat, kursi keliling, layar presentasi & lemari credenza.',
+    defaultWidth: 7,
+    defaultLength: 9,
+  },
+  {
+    value: 'main_office',
+    label: 'Ruang Kerja Utama (Layout Foto)',
+    description: 'Tata letak ruang kerja penuh sesuai foto kantor (lemari sliding, pulau meja, pantry).',
+    defaultWidth: 8,
+    defaultLength: 11,
+  },
+  {
+    value: 'custom_glb',
+    label: 'Upload Model 3D Ruangan (.glb)',
+    description: 'Gunakan hasil scan 3D atau file Blender .glb khusus untuk ruangan ini.',
+    defaultWidth: 8,
+    defaultLength: 10,
+  },
+];
+
+export const DEFAULT_MAIN_ROOM: RoomConfig = {
+  id: 'room-utama',
+  name: 'Ruang Kerja Utama',
+  floorLabel: 'Lantai 1',
+  template: 'main_office',
+  width: 8,
+  length: 11,
+};
+
+export function getRoomDefaultCamera(room: RoomConfig): { position: Vec3; target: Vec3 } {
+  if (room.template === 'main_office') {
+    return {
+      position: [-7.4, 7.6, 8.8],
+      target: [0.1, 0.7, 0.0],
+    };
+  }
+  const span = Math.max(room.width, room.length, 6);
+  return {
+    position: [
+      Number((-span * 0.72).toFixed(2)),
+      Number((span * 0.74).toFixed(2)),
+      Number((span * 0.82).toFixed(2)),
+    ],
+    target: [0, 0.65, 0],
+  };
+}
+
 export type Builtin3DShape =
   | 'none'
   | 'desk'
@@ -53,6 +132,7 @@ export function getModelPinOffsetY(model3d?: AssetModel3D): number {
 
 export interface AssetItem {
   id: string;
+  roomId: string;
   code: string;
   name: string;
   category: string;

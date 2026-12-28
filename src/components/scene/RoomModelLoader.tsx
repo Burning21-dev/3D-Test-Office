@@ -1,14 +1,17 @@
-import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { useGLTF } from '@react-three/drei';
 import type { ThreeEvent } from '@react-three/fiber';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ProceduralOffice } from './ProceduralOffice';
+import { GenericOfficeRoom } from './GenericOfficeRoom';
 import { useAssetStore } from '../../store/useAssetStore';
-import type { Vec3 } from '../../types/asset';
+import type { RoomConfig, Vec3 } from '../../types/asset';
 
-const GLB_URL = '/office.glb';
+const PUBLIC_GLB_URL = '/office.glb';
 
 interface RoomModelLoaderProps {
+  activeRoom: RoomConfig;
   interactiveSurface: boolean;
   onSurfaceHover: (point: Vec3 | null) => void;
   onSurfaceClick: (point: Vec3) => void;
@@ -64,7 +67,6 @@ function GlbModelView({
       }
     });
 
-    // Center X/Z and place floor cleanly at y = 0
     const box = new THREE.Box3().setFromObject(cloned);
     if (!box.isEmpty()) {
       const center = new THREE.Vector3();
@@ -109,11 +111,100 @@ function GlbModelView({
   return <primitive object={normalizedScene} {...handlers} />;
 }
 
+function UploadedRoomGlbView({
+  dataUrl,
+  fallback,
+  interactiveSurface,
+  onSurfaceHover,
+  onSurfaceClick,
+}: {
+  dataUrl: string;
+  fallback: ReactNode;
+  interactiveSurface: boolean;
+  onSurfaceHover: (point: Vec3 | null) => void;
+  onSurfaceClick: (point: Vec3) => void;
+}) {
+  const [sceneObj, setSceneObj] = useState<THREE.Group | null>(null);
+  const pointerDownRef = useRef<{ x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const loader = new GLTFLoader();
+    loader.load(
+      dataUrl,
+      (gltf) => {
+        if (!active) return;
+        const cloned = gltf.scene.clone(true);
+        cloned.traverse((obj) => {
+          if ((obj as THREE.Mesh).isMesh) {
+            const mesh = obj as THREE.Mesh;
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+          }
+        });
+        const box = new THREE.Box3().setFromObject(cloned);
+        if (!box.isEmpty()) {
+          const center = new THREE.Vector3();
+          box.getCenter(center);
+          cloned.position.set(-center.x, -box.min.y, -center.z);
+        }
+        setSceneObj(cloned);
+      },
+      undefined,
+      () => {
+        if (active) setSceneObj(null);
+      }
+    );
+    return () => {
+      active = false;
+    };
+  }, [dataUrl]);
+
+  if (!sceneObj) return <>{fallback}</>;
+
+  const handlers = interactiveSurface
+    ? {
+        onPointerDown: (e: ThreeEvent<PointerEvent>) => {
+          pointerDownRef.current = { x: e.clientX, y: e.clientY };
+        },
+        onPointerMove: (e: ThreeEvent<PointerEvent>) => {
+          e.stopPropagation();
+          onSurfaceHover([
+            Number(e.point.x.toFixed(2)),
+            Number(Math.max(0.02, e.point.y).toFixed(2)),
+            Number(e.point.z.toFixed(2)),
+          ]);
+        },
+        onPointerOut: () => onSurfaceHover(null),
+        onClick: (e: ThreeEvent<MouseEvent>) => {
+          if (pointerDownRef.current) {
+            const dist = Math.hypot(
+              e.clientX - pointerDownRef.current.x,
+              e.clientY - pointerDownRef.current.y
+            );
+            if (dist > 6) return;
+          }
+          e.stopPropagation();
+          onSurfaceClick([
+            Number(e.point.x.toFixed(2)),
+            Number(Math.max(0.02, e.point.y).toFixed(2)),
+            Number(e.point.z.toFixed(2)),
+          ]);
+        },
+      }
+    : {};
+
+  return <primitive object={sceneObj} {...handlers} />;
+}
+
 /**
- * Checks whether /public/office.glb actually exists as a valid binary glTF file
- * (ignoring Vite dev server's HTML SPA fallback). Falls back seamlessly to ProceduralOffice.
+ * Renders the 3D architecture for the active room:
+ * - custom_glb with uploaded .glb data URL -> UploadedRoomGlbView
+ * - main_office -> /public/office.glb if valid binary glTF exists, else ProceduralOffice
+ * - meeting_room / empty_room -> GenericOfficeRoom sized to room.width x room.length
  */
 export function RoomModelLoader({
+  activeRoom,
   interactiveSurface,
   onSurfaceHover,
   onSurfaceClick,
@@ -127,7 +218,10 @@ export function RoomModelLoader({
 
     async function probeGlb() {
       try {
-        const res = await fetch(GLB_URL, { method: 'GET', headers: { Range: 'bytes=0-15' } });
+        const res = await fetch(PUBLIC_GLB_URL, {
+          method: 'GET',
+          headers: { Range: 'bytes=0-15' },
+        });
         if (!res.ok) {
           if (!cancelled) setGlbAvailable(false);
           return;
@@ -139,7 +233,6 @@ export function RoomModelLoader({
         }
         const buf = await res.arrayBuffer();
         const bytes = new Uint8Array(buf);
-        // Binary glTF magic header: 0x67 0x6C 0x54 0x46 ("glTF")
         const isValidGlb =
           bytes.length >= 4 &&
           bytes[0] === 0x67 &&
@@ -161,10 +254,32 @@ export function RoomModelLoader({
     };
   }, [setGlbAvailable]);
 
-  const shouldRenderGlb =
-    glbAvailable && (roomModelMode === 'auto' || roomModelMode === 'glb');
+  const genericFallback = (
+    <GenericOfficeRoom
+      room={activeRoom}
+      interactiveSurface={interactiveSurface}
+      onSurfaceHover={onSurfaceHover}
+      onSurfaceClick={onSurfaceClick}
+    />
+  );
 
-  const proceduralFallback = (
+  if (activeRoom.template === 'custom_glb' && activeRoom.glbDataUrl) {
+    return (
+      <UploadedRoomGlbView
+        dataUrl={activeRoom.glbDataUrl}
+        fallback={genericFallback}
+        interactiveSurface={interactiveSurface}
+        onSurfaceHover={onSurfaceHover}
+        onSurfaceClick={onSurfaceClick}
+      />
+    );
+  }
+
+  if (activeRoom.template !== 'main_office') {
+    return genericFallback;
+  }
+
+  const proceduralMainFallback = (
     <ProceduralOffice
       interactiveSurface={interactiveSurface}
       onSurfaceHover={onSurfaceHover}
@@ -172,15 +287,18 @@ export function RoomModelLoader({
     />
   );
 
-  if (!shouldRenderGlb) {
-    return proceduralFallback;
+  const shouldRenderPublicGlb =
+    glbAvailable && (roomModelMode === 'auto' || roomModelMode === 'glb');
+
+  if (!shouldRenderPublicGlb) {
+    return proceduralMainFallback;
   }
 
   return (
-    <GlbErrorBoundary fallback={proceduralFallback}>
-      <Suspense fallback={proceduralFallback}>
+    <GlbErrorBoundary fallback={proceduralMainFallback}>
+      <Suspense fallback={proceduralMainFallback}>
         <GlbModelView
-          url={GLB_URL}
+          url={PUBLIC_GLB_URL}
           interactiveSurface={interactiveSurface}
           onSurfaceHover={onSurfaceHover}
           onSurfaceClick={onSurfaceClick}
