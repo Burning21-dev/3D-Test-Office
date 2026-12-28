@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import type { Vec3 } from '../../types/asset';
+import { applyXrayToObject } from '../../utils/xrayMaterial';
 
 interface ProceduralOfficeProps {
+  xrayMode: boolean;
   interactiveSurface: boolean;
   onSurfaceHover: (point: Vec3 | null) => void;
   onSurfaceClick: (point: Vec3) => void;
@@ -287,6 +289,7 @@ function OfficeDesk({
 }
 
 export function ProceduralOffice({
+  xrayMode,
   interactiveSurface,
   onSurfaceHover,
   onSurfaceClick,
@@ -294,12 +297,17 @@ export function ProceduralOffice({
   const floorTex = useMemo(() => createTileFloorTexture(), []);
   const wallPanelTex = useMemo(() => createWallPanelTexture(), []);
 
+  const rootRef = useRef<THREE.Group>(null);
   const wallNegXRef = useRef<THREE.Group>(null);
   const wallPosXRef = useRef<THREE.Group>(null);
   const wallNegZRef = useRef<THREE.Group>(null);
   const wallPosZRef = useRef<THREE.Group>(null);
 
   const pointerDownRef = useRef<{ x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    applyXrayToObject(rootRef.current, xrayMode);
+  }, [xrayMode]);
 
   useEffect(() => {
     return () => {
@@ -390,7 +398,7 @@ export function ProceduralOffice({
     : {};
 
   return (
-    <group {...surfaceHandlers}>
+    <group ref={rootRef} {...surfaceHandlers}>
       {/* ================= FLOOR SLAB & ARCHITECTURAL PLINTH ================= */}
       <mesh position={[0, -0.1, 0]} receiveShadow>
         <boxGeometry args={[ROOM_W + 0.36, 0.2, ROOM_L + 0.36]} />
@@ -432,7 +440,7 @@ export function ProceduralOffice({
           <meshStandardMaterial color="#f8fafc" roughness={0.6} />
         </mesh>
         {/* Full-length dark charcoal overhead wall cabinets (8 doors) */}
-        <group position={[-ROOM_W / 2 + 0.22, 2.48, 0.85]}>
+        <group position={[-ROOM_W / 2 + 0.22, 2.48, 0.85]} userData={{ xrayTarget: true }}>
           <mesh castShadow receiveShadow>
             <boxGeometry args={[0.42, 0.72, 7.9]} />
             <meshStandardMaterial color="#2b2d30" roughness={0.48} />
@@ -549,7 +557,7 @@ export function ProceduralOffice({
         </group>
 
         {/* Tall dark-brown decorative accent cabinet in far-right corner (striped lower panels + display niche) */}
-        <group position={[3.14, 1.32, -ROOM_L / 2 + 0.32]}>
+        <group position={[3.14, 1.32, -ROOM_L / 2 + 0.32]} userData={{ xrayTarget: true }}>
           <mesh castShadow receiveShadow>
             <boxGeometry args={[1.55, 2.64, 0.52]} />
             <meshStandardMaterial color="#422a1e" roughness={0.52} />
@@ -690,7 +698,7 @@ export function ProceduralOffice({
         </mesh>
 
         {/* Massive built-in dark-espresso + cream 3-door sliding wardrobe (x = -2.3 to +3.85) */}
-        <group position={[0.75, 1.38, ROOM_L / 2 - 0.34]}>
+        <group position={[0.75, 1.38, ROOM_L / 2 - 0.34]} userData={{ xrayTarget: true }}>
           {/* Main espresso carcass */}
           <mesh castShadow receiveShadow>
             <boxGeometry args={[6.15, 2.76, 0.64]} />
@@ -764,7 +772,7 @@ export function ProceduralOffice({
         </group>
 
         {/* Off-white two-door corner closet on the left end of the wardrobe wall */}
-        <group position={[-3.12, 1.05, ROOM_L / 2 - 0.32]}>
+        <group position={[-3.12, 1.05, ROOM_L / 2 - 0.32]} userData={{ xrayTarget: true }}>
           <mesh castShadow receiveShadow>
             <boxGeometry args={[1.42, 2.1, 0.56]} />
             <meshStandardMaterial color="#e6e2d8" roughness={0.62} />
@@ -776,7 +784,8 @@ export function ProceduralOffice({
         </group>
       </group>
 
-      {/* ================= FREESTANDING FURNITURE & APPLIANCES (ALWAYS VISIBLE) ================= */}
+      {/* ================= FREESTANDING FURNITURE & APPLIANCES (TRANSLUCENT IN X-RAY MODE) ================= */}
+      <group userData={{ xrayTarget: true }}>
 
       {/* --- PANTRY CORNER (Silver 2-Door Fridge + White Water Dispenser) --- */}
       <group position={[-2.12, 0.74, -4.95]}>
@@ -1048,6 +1057,7 @@ export function ProceduralOffice({
         <boxGeometry args={[0.38, 0.36, 0.38]} />
         <meshStandardMaterial color="#9e764a" roughness={0.85} />
       </mesh>
+      </group>
     </group>
   );
 }

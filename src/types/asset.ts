@@ -130,6 +130,49 @@ export function getModelPinOffsetY(model3d?: AssetModel3D): number {
   return Number((base * scale).toFixed(2));
 }
 
+export type StoragePlacement = 'surface' | 'drawer' | 'under_desk' | 'inside_cabinet';
+
+export interface PlacementMeta {
+  value: StoragePlacement;
+  label: string;
+  shortLabel: string;
+  placeholder: string;
+}
+
+export const PLACEMENT_META: Record<StoragePlacement, PlacementMeta> = {
+  surface: {
+    value: 'surface',
+    label: 'Di Atas Permukaan',
+    shortLabel: 'Permukaan',
+    placeholder: '',
+  },
+  drawer: {
+    value: 'drawer',
+    label: 'Di Dalam Laci',
+    shortLabel: 'Dalam Laci',
+    placeholder: 'Contoh: Laci 1 Atas, Laci Kanan',
+  },
+  under_desk: {
+    value: 'under_desk',
+    label: 'Di Bawah Meja',
+    shortLabel: 'Bawah Meja',
+    placeholder: 'Contoh: Bawah Meja Kanan, Dekat Stop Kontak',
+  },
+  inside_cabinet: {
+    value: 'inside_cabinet',
+    label: 'Di Dalam Lemari / Kabinet',
+    shortLabel: 'Dalam Lemari',
+    placeholder: 'Contoh: Rak Tengah, Pintu 2, Laci 3',
+  },
+};
+
+export const PLACEMENT_LIST: StoragePlacement[] = [
+  'surface',
+  'drawer',
+  'under_desk',
+  'inside_cabinet',
+];
+
 export interface AssetItem {
   id: string;
   roomId: string;
@@ -142,6 +185,9 @@ export interface AssetItem {
   position: Vec3;
   notes: string;
   model3d?: AssetModel3D;
+  placement?: StoragePlacement;
+  storageDetail?: string;
+  parentAssetId?: string;
 }
 
 export type InteractionMode = 'view' | 'place' | 'reposition';

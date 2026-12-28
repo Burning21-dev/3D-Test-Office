@@ -81,6 +81,9 @@ const COLUMN_ALIASES = {
   y: ['y', 'pos_y', 'coord_y', 'posisi_y'],
   z: ['z', 'pos_z', 'coord_z', 'posisi_z'],
   position: ['position', 'posisi', 'koordinat', 'coordinates', 'coords'],
+  placement: ['placement', 'posisi_simpan', 'penempatan', 'letak', 'storage_type', 'lokasi_simpan'],
+  storageDetail: ['storage_detail', 'detail_simpan', 'detail_rak', 'laci', 'rak', 'drawer', 'shelf'],
+  containerCode: ['container_code', 'kode_wadah', 'parent_code', 'wadah', 'induk', 'parent_asset_id'],
 };
 
 function normalizeHeader(header) {
@@ -89,6 +92,24 @@ function normalizeHeader(header) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '_')
     .replace(/^_+|_+$/g, '');
+}
+
+export function normalizePlacement(raw) {
+  const val = String(raw ?? '').trim().toLowerCase();
+  if (!val) return 'surface';
+  if (val.includes('drawer') || val.includes('laci')) return 'drawer';
+  if (val.includes('under') || val.includes('bawah')) return 'under_desk';
+  if (
+    val.includes('cabinet') ||
+    val.includes('lemari') ||
+    val.includes('kabinet') ||
+    val.includes('rak') ||
+    val.includes('inside') ||
+    val.includes('dalam')
+  ) {
+    return 'inside_cabinet';
+  }
+  return 'surface';
 }
 
 export function normalizeStatus(raw) {
@@ -251,6 +272,8 @@ function main() {
     fallbackMap.set(rowIdx, fallbackPositions[idx]);
   });
 
+  const rawContainerRefs = [];
+
   const assets = normalizedRows.map((row, index) => {
     const rawId = getField(row, 'id');
     const rawCode = getField(row, 'code');
@@ -260,6 +283,9 @@ function main() {
     const rawSerial = getField(row, 'serial');
     const rawStatus = getField(row, 'status');
     const rawNotes = getField(row, 'notes');
+    const rawPlacement = getField(row, 'placement');
+    const rawStorageDetail = getField(row, 'storageDetail');
+    const rawContainerCode = getField(row, 'containerCode');
 
     const numStr = String(index + 1).padStart(3, '0');
     const id = rawId ? String(rawId).trim() : `asset-${numStr}`;
@@ -271,6 +297,10 @@ function main() {
     const status = normalizeStatus(rawStatus);
     const position = parsedCoords[index] ?? fallbackMap.get(index) ?? [0, 0.85, 0];
     const notes = rawNotes ? String(rawNotes).trim() : '';
+    const placement = normalizePlacement(rawPlacement);
+    const storageDetail = rawStorageDetail ? String(rawStorageDetail).trim() : '';
+
+    rawContainerRefs.push(rawContainerCode ? String(rawContainerCode).trim() : undefined);
 
     return {
       id,
@@ -282,7 +312,26 @@ function main() {
       status,
       position,
       notes,
+      ...(placement !== 'surface' ? { placement } : {}),
+      ...(storageDetail ? { storageDetail } : {}),
     };
+  });
+
+  const byCode = new Map(assets.map((a) => [a.code.toUpperCase(), a]));
+  const byId = new Map(assets.map((a) => [a.id, a]));
+  assets.forEach((asset, idx) => {
+    const ref = rawContainerRefs[idx];
+    if (!ref) return;
+    const parent = byId.get(ref) ?? byCode.get(ref.toUpperCase());
+    if (parent && parent.id !== asset.id) {
+      asset.parentAssetId = parent.id;
+      if (!parsedCoords[idx]) {
+        asset.position = [...parent.position];
+      }
+      if (!asset.placement) {
+        asset.placement = 'inside_cabinet';
+      }
+    }
   });
 
   fs.mkdirSync(path.dirname(OUTPUT_PATH), { recursive: true });

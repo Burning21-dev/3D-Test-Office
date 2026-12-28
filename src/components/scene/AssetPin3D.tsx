@@ -2,10 +2,18 @@ import { useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
-import { getModelPinOffsetY, STATUS_META, type AssetItem } from '../../types/asset';
+import {
+  getModelPinOffsetY,
+  PLACEMENT_META,
+  STATUS_META,
+  type AssetItem,
+  type Vec3,
+} from '../../types/asset';
 
 interface AssetPin3DProps {
   asset: AssetItem;
+  overridePosition?: Vec3;
+  xrayMode?: boolean;
   isSelected: boolean;
   isHovered: boolean;
   showAllLabels: boolean;
@@ -16,6 +24,8 @@ interface AssetPin3DProps {
 
 export function AssetPin3D({
   asset,
+  overridePosition,
+  xrayMode = false,
   isSelected,
   isHovered,
   showAllLabels,
@@ -26,15 +36,26 @@ export function AssetPin3D({
   const headGroupRef = useRef<THREE.Group>(null);
   const pulseRingRef = useRef<THREE.Mesh>(null);
   const meta = STATUS_META[asset.status];
+  const placement = asset.placement ?? 'surface';
+  const isHiddenStorage = placement !== 'surface';
 
-  const [x, y, z] = asset.position;
-  const pinY = y + getModelPinOffsetY(asset.model3d) + 0.015;
+  const [x, y, z] = overridePosition ?? asset.position;
+  const stemHeight = xrayMode && isHiddenStorage ? 0.24 : 0.44;
+  const baseHeadY = xrayMode && isHiddenStorage ? 0.26 : 0.46;
+  const pinY =
+    overridePosition !== undefined
+      ? y + 0.015
+      : y + getModelPinOffsetY(asset.model3d) + 0.015;
 
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
 
     if (headGroupRef.current) {
-      const targetY = isSelected ? 0.56 + Math.sin(t * 4.2) * 0.055 : isHovered ? 0.52 : 0.46;
+      const targetY = isSelected
+        ? baseHeadY + 0.1 + Math.sin(t * 4.2) * 0.055
+        : isHovered
+          ? baseHeadY + 0.06
+          : baseHeadY;
       headGroupRef.current.position.y = THREE.MathUtils.lerp(
         headGroupRef.current.position.y,
         targetY,
@@ -81,7 +102,7 @@ export function AssetPin3D({
   };
 
   const showDetailedLabel = isSelected || isHovered;
-  const showCompactLabel = !showDetailedLabel && showAllLabels;
+  const showCompactLabel = !showDetailedLabel && (showAllLabels || (xrayMode && isHiddenStorage));
 
   return (
     <group position={[x, pinY, z]}>
@@ -92,21 +113,26 @@ export function AssetPin3D({
       </mesh>
 
       {/* Expanding pulse ring when selected */}
-      <mesh ref={pulseRingRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.008, 0]} visible={false}>
+      <mesh
+        ref={pulseRingRef}
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, 0.008, 0]}
+        visible={false}
+      >
         <ringGeometry args={[0.1, 0.14, 32]} />
         <meshBasicMaterial color={meta.color} transparent opacity={0.6} />
       </mesh>
 
       {/* Slender brushed metallic pin stem */}
-      <mesh position={[0, 0.22, 0]} castShadow>
-        <cylinderGeometry args={[0.014, 0.008, 0.44, 10]} />
+      <mesh position={[0, stemHeight / 2, 0]} castShadow>
+        <cylinderGeometry args={[0.014, 0.008, stemHeight, 10]} />
         <meshStandardMaterial color="#334155" metalness={0.55} roughness={0.3} />
       </mesh>
 
       {/* Pin head group (clickable & animated) */}
       <group
         ref={headGroupRef}
-        position={[0, 0.46, 0]}
+        position={[0, baseHeadY, 0]}
         onClick={handleClick}
         onPointerOver={handlePointerOver}
         onPointerOut={handlePointerOut}
@@ -117,13 +143,17 @@ export function AssetPin3D({
           <meshBasicMaterial />
         </mesh>
 
-        {/* Main color-coded sphere head */}
+        {/* Main color-coded head: diamond octahedron for hidden storage items, sphere for surface */}
         <mesh castShadow>
-          <sphereGeometry args={[0.125, 24, 24]} />
+          {isHiddenStorage ? (
+            <octahedronGeometry args={[0.135, 0]} />
+          ) : (
+            <sphereGeometry args={[0.125, 24, 24]} />
+          )}
           <meshStandardMaterial
             color={meta.color}
             emissive={meta.color}
-            emissiveIntensity={isSelected ? 0.45 : isHovered ? 0.3 : 0.14}
+            emissiveIntensity={isSelected ? 0.45 : isHovered ? 0.3 : xrayMode && isHiddenStorage ? 0.35 : 0.14}
             roughness={0.22}
             metalness={0.08}
           />
@@ -153,6 +183,11 @@ export function AssetPin3D({
               <span className="pin-label__dot" style={{ backgroundColor: meta.color }} />
               <span className="pin-label__code">{asset.code}</span>
               <span className="pin-label__name">{asset.name}</span>
+              {isHiddenStorage && (
+                <span className="pin-label__placement">
+                  {PLACEMENT_META[placement].shortLabel}
+                </span>
+              )}
             </div>
           </Html>
         )}
@@ -164,9 +199,14 @@ export function AssetPin3D({
             zIndexRange={[5, 0]}
             style={{ pointerEvents: 'none' }}
           >
-            <div className="pin-label pin-label--compact">
+            <div className={`pin-label pin-label--compact ${isHiddenStorage ? 'is-hidden-tag' : ''}`}>
               <span className="pin-label__dot" style={{ backgroundColor: meta.color }} />
               <span className="pin-label__code">{asset.code}</span>
+              {isHiddenStorage && (
+                <span className="pin-label__placement-mini">
+                  {PLACEMENT_META[placement].shortLabel}
+                </span>
+              )}
             </div>
           </Html>
         )}

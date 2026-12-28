@@ -373,5 +373,77 @@
       4.92
     ],
     "notes": "Lemari dinding 3 pintu geser krem dengan rak kayu terbuka di tengah"
+  },
+  {
+    "id": "asset-026",
+    "code": "AST-026",
+    "name": "UPS APC Back-UPS 650VA",
+    "category": "Elektronik & AC",
+    "brand": "APC BX650LI",
+    "serial": "SN-APC-650-01",
+    "status": "Active",
+    "position": [
+      0.05,
+      0.78,
+      3.12
+    ],
+    "notes": "Cadangan daya untuk PC All-in-One utama di bawah meja",
+    "placement": "under_desk",
+    "storageDetail": "Bawah Meja Kanan",
+    "parentAssetId": "asset-014"
+  },
+  {
+    "id": "asset-027",
+    "code": "AST-027",
+    "name": "Harddisk Eksternal 2TB",
+    "category": "Komputer & Laptop",
+    "brand": "WD My Passport",
+    "serial": "SN-WD-2TB-03",
+    "status": "Active",
+    "position": [
+      0.05,
+      0.78,
+      3.12
+    ],
+    "notes": "Backup arsip bulanan disimpan di laci meja utama",
+    "placement": "drawer",
+    "storageDetail": "Laci 1 Atas",
+    "parentAssetId": "asset-014"
+  },
+  {
+    "id": "asset-028",
+    "code": "AST-028",
+    "name": "Proyektor Portabel Epson",
+    "category": "Elektronik & AC",
+    "brand": "Epson EB-E500",
+    "serial": "SN-EPS-E500-02",
+    "status": "Maintenance",
+    "position": [
+      0.35,
+      1.35,
+      4.92
+    ],
+    "notes": "Disimpan di lemari sliding; kabel HDMI cadangan perlu diganti",
+    "placement": "inside_cabinet",
+    "storageDetail": "Rak Tengah Pintu 2",
+    "parentAssetId": "asset-025"
+  },
+  {
+    "id": "asset-029",
+    "code": "AST-029",
+    "name": "Router Cadangan Mikrotik",
+    "category": "Elektronik & AC",
+    "brand": "Mikrotik hEX S",
+    "serial": "SN-MKT-HEX-04",
+    "status": "Active",
+    "position": [
+      0.35,
+      1.35,
+      4.92
+    ],
+    "notes": "Perangkat jaringan cadangan tersimpan rapi di lemari",
+    "placement": "inside_cabinet",
+    "storageDetail": "Rak Atas Kiri",
+    "parentAssetId": "asset-025"
   }
 ]

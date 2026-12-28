@@ -1,12 +1,15 @@
-import { useEffect, useRef } from 'react';
-import { Building2, PackageSearch, Search, Upload, X } from 'lucide-react';
+import { useEffect, useMemo, useRef } from 'react';
+import { Archive, Building2, PackageSearch, Search, Upload, X } from 'lucide-react';
 import { useAssetStore } from '../../store/useAssetStore';
 import {
+  PLACEMENT_LIST,
+  PLACEMENT_META,
   STATUS_LIST,
   STATUS_META,
   type AssetItem,
   type AssetStatus,
   type RoomConfig,
+  type StoragePlacement,
 } from '../../types/asset';
 
 interface AssetSidebarProps {
@@ -33,12 +36,14 @@ export function AssetSidebar({
   const searchQuery = useAssetStore((s) => s.searchQuery);
   const categoryFilter = useAssetStore((s) => s.categoryFilter);
   const statusFilter = useAssetStore((s) => s.statusFilter);
+  const placementFilter = useAssetStore((s) => s.placementFilter);
 
   const selectAsset = useAssetStore((s) => s.selectAsset);
   const setHoveredAsset = useAssetStore((s) => s.setHoveredAsset);
   const setSearchQuery = useAssetStore((s) => s.setSearchQuery);
   const setCategoryFilter = useAssetStore((s) => s.setCategoryFilter);
   const setStatusFilter = useAssetStore((s) => s.setStatusFilter);
+  const setPlacementFilter = useAssetStore((s) => s.setPlacementFilter);
 
   const itemRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
 
@@ -50,6 +55,18 @@ export function AssetSidebar({
     }
   }, [selectedAssetId]);
 
+  const childCountByParent = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const item of allAssets) {
+      if (item.parentAssetId) {
+        map[item.parentAssetId] = (map[item.parentAssetId] ?? 0) + 1;
+      }
+    }
+    return map;
+  }, [allAssets]);
+
+  const assetById = useMemo(() => new Map(allAssets.map((a) => [a.id, a])), [allAssets]);
+
   const counts = allAssets.reduce(
     (acc, item) => {
       acc[item.status] += 1;
@@ -59,12 +76,16 @@ export function AssetSidebar({
   );
 
   const hasFilters =
-    searchQuery.trim() !== '' || categoryFilter !== 'ALL' || statusFilter !== 'ALL';
+    searchQuery.trim() !== '' ||
+    categoryFilter !== 'ALL' ||
+    statusFilter !== 'ALL' ||
+    placementFilter !== 'ALL';
 
   const handleResetFilters = () => {
     setSearchQuery('');
     setCategoryFilter('ALL');
     setStatusFilter('ALL');
+    setPlacementFilter('ALL');
   };
 
   return (
@@ -120,7 +141,7 @@ export function AssetSidebar({
             id="input-asset-search"
             type="text"
             className="search-box__input"
-            placeholder="Cari kode, nama, merek, seri..."
+            placeholder="Cari kode, nama, laci, lemari..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
@@ -167,6 +188,22 @@ export function AssetSidebar({
             ))}
           </select>
         </div>
+
+        {/* Storage placement quick filter */}
+        <select
+          id="select-placement-filter"
+          className="select-field"
+          value={placementFilter}
+          onChange={(e) => setPlacementFilter(e.target.value as StoragePlacement | 'ALL')}
+          aria-label="Filter posisi penyimpanan aset"
+        >
+          <option value="ALL">Semua Posisi Simpan (Permukaan, Laci, Lemari)</option>
+          {PLACEMENT_LIST.map((pl) => (
+            <option key={pl} value={pl}>
+              {PLACEMENT_META[pl].label}
+            </option>
+          ))}
+        </select>
       </div>
 
       <div className="sidebar__meta">
@@ -216,6 +253,11 @@ export function AssetSidebar({
             const meta = STATUS_META[asset.status];
             const isSelected = asset.id === selectedAssetId;
             const isHovered = asset.id === hoveredAssetId;
+            const placement = asset.placement ?? 'surface';
+            const isHidden = placement !== 'surface';
+            const childCount = childCountByParent[asset.id] ?? 0;
+            const parentAsset = asset.parentAssetId ? assetById.get(asset.parentAssetId) : undefined;
+
             return (
               <button
                 key={asset.id}
@@ -243,6 +285,12 @@ export function AssetSidebar({
                   <span className="asset-card__code-wrap">
                     <span className="asset-card__dot" style={{ backgroundColor: meta.color }} />
                     <span className="asset-card__code">{asset.code}</span>
+                    {childCount > 0 && (
+                      <span className="asset-card__children-badge" title={`Berisi ${childCount} aset tersimpan`}>
+                        <Archive size={10} />
+                        +{childCount} isi
+                      </span>
+                    )}
                   </span>
 
                   <span
@@ -258,6 +306,17 @@ export function AssetSidebar({
                 </div>
 
                 <div className="asset-card__name">{asset.name}</div>
+
+                {isHidden && (
+                  <div className="asset-card__placement-row">
+                    <span className="placement-chip">{PLACEMENT_META[placement].shortLabel}</span>
+                    <span className="asset-card__placement-detail">
+                      {[asset.storageDetail, parentAsset ? `di ${parentAsset.code}` : '']
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                  </div>
+                )}
 
                 <div className="asset-card__sub">
                   <span className="asset-card__sub-text">

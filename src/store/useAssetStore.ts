@@ -11,6 +11,7 @@ import {
   type CameraPresetKey,
   type InteractionMode,
   type RoomConfig,
+  type StoragePlacement,
   type Vec3,
 } from '../types/asset';
 import { generateSpacedPositions } from '../utils/assetIO';
@@ -37,9 +38,13 @@ interface AssetStoreState {
   searchQuery: string;
   categoryFilter: string;
   statusFilter: AssetStatus | 'ALL';
+  placementFilter: StoragePlacement | 'ALL';
   interactionMode: InteractionMode;
   pendingPlacement: Vec3 | null;
+  pendingParentAssetId: string | null;
+  pendingDefaultPlacement: StoragePlacement;
   showAllLabels: boolean;
+  xrayMode: boolean;
   cameraGoal: CameraGoal | null;
   glbAvailable: boolean;
   roomModelMode: 'auto' | 'procedural' | 'glb';
@@ -66,8 +71,10 @@ interface AssetStoreState {
   setSearchQuery: (query: string) => void;
   setCategoryFilter: (category: string) => void;
   setStatusFilter: (status: AssetStatus | 'ALL') => void;
+  setPlacementFilter: (placement: StoragePlacement | 'ALL') => void;
   togglePlaceMode: () => void;
   startRepositionMode: () => void;
+  startAddInsideAsset: (parentAssetId: string, defaultPlacement?: StoragePlacement) => void;
   cancelInteractionMode: () => void;
   setPendingPlacement: (position: Vec3 | null) => void;
 
@@ -89,6 +96,7 @@ interface AssetStoreState {
 
   // View settings & toast
   toggleShowAllLabels: () => void;
+  toggleXrayMode: () => void;
   setGlbAvailable: (available: boolean) => void;
   setRoomModelMode: (mode: 'auto' | 'procedural' | 'glb') => void;
   showToast: (message: string, tone?: 'success' | 'info' | 'error') => void;
@@ -132,9 +140,10 @@ function makeUniqueAssetsForRoom(
   roomId: string
 ): AssetItem[] {
   const usedIds = new Set(existingAllAssets.map((a) => a.id));
+  const idRemap = new Map<string, string>();
   let counter = existingAllAssets.length + 1;
 
-  return incoming.map((item) => {
+  const firstPass = incoming.map((item) => {
     let nextId = item.id && !usedIds.has(item.id) ? item.id : '';
     if (!nextId) {
       while (usedIds.has(`asset-${String(counter).padStart(3, '0')}`)) {
@@ -143,11 +152,18 @@ function makeUniqueAssetsForRoom(
       nextId = `asset-${String(counter).padStart(3, '0')}`;
     }
     usedIds.add(nextId);
+    idRemap.set(item.id, nextId);
     return {
       ...item,
       id: nextId,
       roomId,
     };
+  });
+
+  return firstPass.map((item) => {
+    if (!item.parentAssetId) return item;
+    const remapped = idRemap.get(item.parentAssetId);
+    return remapped ? { ...item, parentAssetId: remapped } : item;
   });
 }
 
@@ -180,9 +196,13 @@ export const useAssetStore = create<AssetStoreState>()(
       searchQuery: '',
       categoryFilter: 'ALL',
       statusFilter: 'ALL',
+      placementFilter: 'ALL',
       interactionMode: 'view',
       pendingPlacement: null,
+      pendingParentAssetId: null,
+      pendingDefaultPlacement: 'surface',
       showAllLabels: false,
+      xrayMode: false,
       cameraGoal: null,
       glbAvailable: false,
       roomModelMode: 'auto',
@@ -198,9 +218,12 @@ export const useAssetStore = create<AssetStoreState>()(
           hoveredAssetId: null,
           interactionMode: 'view',
           pendingPlacement: null,
+          pendingParentAssetId: null,
+          pendingDefaultPlacement: 'surface',
           searchQuery: '',
           categoryFilter: 'ALL',
           statusFilter: 'ALL',
+          placementFilter: 'ALL',
           cameraGoal: {
             position: [...cam.position],
             target: [...cam.target],
@@ -218,7 +241,6 @@ export const useAssetStore = create<AssetStoreState>()(
 
         let addedAssets: AssetItem[] = [];
         if (initialRoomAssets && initialRoomAssets.length > 0) {
-          // Ensure coordinates stay cleanly inside new room bounds if outside
           const halfW = newRoom.width / 2 - 0.4;
           const halfL = newRoom.length / 2 - 0.4;
           const outOfBounds = initialRoomAssets.some(
@@ -242,9 +264,12 @@ export const useAssetStore = create<AssetStoreState>()(
           hoveredAssetId: null,
           interactionMode: 'view',
           pendingPlacement: null,
+          pendingParentAssetId: null,
+          pendingDefaultPlacement: 'surface',
           searchQuery: '',
           categoryFilter: 'ALL',
           statusFilter: 'ALL',
+          placementFilter: 'ALL',
           cameraGoal: {
             position: [...cam.position],
             target: [...cam.target],
@@ -305,7 +330,9 @@ export const useAssetStore = create<AssetStoreState>()(
         const target = state.rooms.find((r) => r.id === roomId);
         const remainingRooms = state.rooms.filter((r) => r.id !== roomId);
         const nextActive =
-          state.activeRoomId === roomId ? remainingRooms[0] : remainingRooms.find((r) => r.id === state.activeRoomId) ?? remainingRooms[0];
+          state.activeRoomId === roomId
+            ? remainingRooms[0]
+            : remainingRooms.find((r) => r.id === state.activeRoomId) ?? remainingRooms[0];
         const cam = getRoomDefaultCamera(nextActive);
 
         set({
@@ -316,6 +343,7 @@ export const useAssetStore = create<AssetStoreState>()(
           hoveredAssetId: null,
           interactionMode: 'view',
           pendingPlacement: null,
+          pendingParentAssetId: null,
           cameraGoal: {
             position: [...cam.position],
             target: [...cam.target],
@@ -333,7 +361,13 @@ export const useAssetStore = create<AssetStoreState>()(
 
       selectAsset: (id, focusCamera = true) => {
         if (!id) {
-          set({ selectedAssetId: null, interactionMode: 'view', pendingPlacement: null });
+          set({
+            selectedAssetId: null,
+            interactionMode: 'view',
+            pendingPlacement: null,
+            pendingParentAssetId: null,
+            pendingDefaultPlacement: 'surface',
+          });
           return;
         }
         const asset = get().assets.find((a) => a.id === id);
@@ -348,6 +382,8 @@ export const useAssetStore = create<AssetStoreState>()(
           selectedAssetId: id,
           interactionMode: 'view',
           pendingPlacement: null,
+          pendingParentAssetId: null,
+          pendingDefaultPlacement: 'surface',
           cameraGoal: nextGoal,
         });
       },
@@ -433,15 +469,24 @@ export const useAssetStore = create<AssetStoreState>()(
 
       setStatusFilter: (status) => set({ statusFilter: status }),
 
+      setPlacementFilter: (placement) => set({ placementFilter: placement }),
+
       togglePlaceMode: () => {
         const current = get().interactionMode;
         if (current === 'place') {
-          set({ interactionMode: 'view', pendingPlacement: null });
+          set({
+            interactionMode: 'view',
+            pendingPlacement: null,
+            pendingParentAssetId: null,
+            pendingDefaultPlacement: 'surface',
+          });
         } else {
           set({
             interactionMode: 'place',
             selectedAssetId: null,
             pendingPlacement: null,
+            pendingParentAssetId: null,
+            pendingDefaultPlacement: 'surface',
           });
         }
       },
@@ -451,8 +496,33 @@ export const useAssetStore = create<AssetStoreState>()(
         set({ interactionMode: 'reposition', pendingPlacement: null });
       },
 
+      startAddInsideAsset: (parentAssetId, defaultPlacement) => {
+        const parent = get().assets.find((a) => a.id === parentAssetId);
+        if (!parent) return;
+        const inferredPlacement: StoragePlacement =
+          defaultPlacement ??
+          (parent.category.toLowerCase().includes('penyimpanan') ||
+          parent.name.toLowerCase().includes('lemari') ||
+          parent.name.toLowerCase().includes('kabinet')
+            ? 'inside_cabinet'
+            : 'drawer');
+
+        set({
+          interactionMode: 'place',
+          selectedAssetId: null,
+          pendingPlacement: [...parent.position],
+          pendingParentAssetId: parent.id,
+          pendingDefaultPlacement: inferredPlacement,
+        });
+      },
+
       cancelInteractionMode: () => {
-        set({ interactionMode: 'view', pendingPlacement: null });
+        set({
+          interactionMode: 'view',
+          pendingPlacement: null,
+          pendingParentAssetId: null,
+          pendingDefaultPlacement: 'surface',
+        });
       },
 
       setPendingPlacement: (position) => {
@@ -472,6 +542,8 @@ export const useAssetStore = create<AssetStoreState>()(
           selectedAssetId: newAsset.id,
           interactionMode: 'view',
           pendingPlacement: null,
+          pendingParentAssetId: null,
+          pendingDefaultPlacement: 'surface',
           cameraGoal: {
             ...computeFocusCameraForPosition(newAsset.position),
             requestId: ++cameraRequestCounter,
@@ -487,14 +559,20 @@ export const useAssetStore = create<AssetStoreState>()(
 
       updateAsset: (id, patch, options) => {
         set((state) => ({
-          assets: state.assets.map((asset) =>
-            asset.id === id
-              ? {
-                  ...asset,
-                  ...patch,
-                }
-              : asset
-          ),
+          assets: state.assets.map((asset) => {
+            if (asset.id === id) {
+              return { ...asset, ...patch };
+            }
+            // Keep child assets synced if their container moved or switched rooms
+            if (asset.parentAssetId === id && (patch.position || patch.roomId)) {
+              return {
+                ...asset,
+                ...(patch.position ? { position: [...patch.position] } : {}),
+                ...(patch.roomId ? { roomId: patch.roomId } : {}),
+              };
+            }
+            return asset;
+          }),
           interactionMode: state.interactionMode === 'reposition' ? 'view' : state.interactionMode,
           ...(options?.silent
             ? {}
@@ -511,7 +589,9 @@ export const useAssetStore = create<AssetStoreState>()(
       deleteAsset: (id) => {
         const target = get().assets.find((a) => a.id === id);
         set((state) => ({
-          assets: state.assets.filter((a) => a.id !== id),
+          assets: state.assets
+            .filter((a) => a.id !== id)
+            .map((a) => (a.parentAssetId === id ? { ...a, parentAssetId: undefined } : a)),
           selectedAssetId: state.selectedAssetId === id ? null : state.selectedAssetId,
           interactionMode: 'view',
           toast: {
@@ -539,9 +619,11 @@ export const useAssetStore = create<AssetStoreState>()(
           selectedAssetId: null,
           interactionMode: 'view',
           pendingPlacement: null,
+          pendingParentAssetId: null,
           searchQuery: '',
           categoryFilter: 'ALL',
           statusFilter: 'ALL',
+          placementFilter: 'ALL',
           cameraGoal: {
             position: [...cam.position],
             target: [...cam.target],
@@ -569,9 +651,11 @@ export const useAssetStore = create<AssetStoreState>()(
           selectedAssetId: null,
           interactionMode: 'view',
           pendingPlacement: null,
+          pendingParentAssetId: null,
           searchQuery: '',
           categoryFilter: 'ALL',
           statusFilter: 'ALL',
+          placementFilter: 'ALL',
           cameraGoal: {
             position: [...cam.position],
             target: [...cam.target],
@@ -594,9 +678,12 @@ export const useAssetStore = create<AssetStoreState>()(
           selectedAssetId: null,
           interactionMode: 'view',
           pendingPlacement: null,
+          pendingParentAssetId: null,
           searchQuery: '',
           categoryFilter: 'ALL',
           statusFilter: 'ALL',
+          placementFilter: 'ALL',
+          xrayMode: false,
           cameraGoal: {
             position: [...cam.position],
             target: [...cam.target],
@@ -611,6 +698,8 @@ export const useAssetStore = create<AssetStoreState>()(
       },
 
       toggleShowAllLabels: () => set((state) => ({ showAllLabels: !state.showAllLabels })),
+
+      toggleXrayMode: () => set((state) => ({ xrayMode: !state.xrayMode })),
 
       setGlbAvailable: (available) => set({ glbAvailable: available }),
 

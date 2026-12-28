@@ -2,9 +2,11 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import type { RoomConfig, Vec3 } from '../../types/asset';
+import { applyXrayToObject } from '../../utils/xrayMaterial';
 
 interface GenericOfficeRoomProps {
   room: RoomConfig;
+  xrayMode: boolean;
   interactiveSurface: boolean;
   onSurfaceHover: (point: Vec3 | null) => void;
   onSurfaceClick: (point: Vec3) => void;
@@ -77,6 +79,7 @@ function MeetingChair({ position, rotationY }: { position: Vec3; rotationY: numb
 
 export function GenericOfficeRoom({
   room,
+  xrayMode,
   interactiveSurface,
   onSurfaceHover,
   onSurfaceClick,
@@ -86,11 +89,16 @@ export function GenericOfficeRoom({
 
   const floorTex = useMemo(() => createDynamicTileTexture(roomW, roomL), [roomW, roomL]);
 
+  const rootRef = useRef<THREE.Group>(null);
   const wallNegXRef = useRef<THREE.Group>(null);
   const wallPosXRef = useRef<THREE.Group>(null);
   const wallNegZRef = useRef<THREE.Group>(null);
   const wallPosZRef = useRef<THREE.Group>(null);
   const pointerDownRef = useRef<{ x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    applyXrayToObject(rootRef.current, xrayMode);
+  }, [xrayMode]);
 
   useEffect(() => {
     return () => {
@@ -162,7 +170,7 @@ export function GenericOfficeRoom({
   const chairCountPerSide = Math.max(2, Math.floor(tableLen / 1.05));
 
   return (
-    <group {...surfaceHandlers}>
+    <group ref={rootRef} {...surfaceHandlers}>
       {/* Floor slab & ceramic tiles */}
       <mesh position={[0, -0.1, 0]} receiveShadow>
         <boxGeometry args={[roomW + 0.36, 0.2, roomL + 0.36]} />
@@ -243,7 +251,12 @@ export function GenericOfficeRoom({
               </mesh>
             </group>
             {/* Credenza cabinet beneath screen */}
-            <mesh position={[0, 0.38, -roomL / 2 + 0.28]} castShadow receiveShadow>
+            <mesh
+              position={[0, 0.38, -roomL / 2 + 0.28]}
+              castShadow
+              receiveShadow
+              userData={{ xrayTarget: true }}
+            >
               <boxGeometry args={[Math.min(roomW * 0.55, 2.8), 0.76, 0.46]} />
               <meshStandardMaterial color="#4e3020" roughness={0.55} />
             </mesh>
@@ -331,7 +344,7 @@ export function GenericOfficeRoom({
 
       {/* Meeting Room Central Conference Table & Chairs */}
       {room.template === 'meeting_room' && tableLen >= 1.8 && tableW >= 1.0 && (
-        <group position={[0, 0, 0.35]}>
+        <group position={[0, 0, 0.35]} userData={{ xrayTarget: true }}>
           {/* Tabletop */}
           <mesh position={[0, 0.75, 0]} castShadow receiveShadow>
             <boxGeometry args={[tableW, 0.055, tableLen]} />

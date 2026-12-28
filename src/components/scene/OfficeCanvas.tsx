@@ -1,17 +1,19 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { ContactShadows } from '@react-three/drei';
 import {
+  Box,
   Crosshair,
   Eye,
   EyeOff,
   RotateCcw,
+  ScanEye,
   Tag,
   X,
-  Box,
 } from 'lucide-react';
 import { RoomModelLoader } from './RoomModelLoader';
 import { AssetPin3D } from './AssetPin3D';
+import { AssetClusterPin3D } from './AssetClusterPin3D';
 import { AssetModel3DMesh } from './AssetModel3DMesh';
 import { PlacementCursor3D } from './PlacementCursor3D';
 import { CameraRig } from './CameraRig';
@@ -26,6 +28,7 @@ import {
   type RoomConfig,
   type Vec3,
 } from '../../types/asset';
+import { buildPinClusters, getXrayExpandedPositions } from '../../utils/pinClustering';
 
 interface OfficeCanvasProps {
   activeRoom: RoomConfig;
@@ -40,6 +43,7 @@ export function OfficeCanvas({ activeRoom, visibleAssets }: OfficeCanvasProps) {
   const interactionMode = useAssetStore((s) => s.interactionMode);
   const pendingPlacement = useAssetStore((s) => s.pendingPlacement);
   const showAllLabels = useAssetStore((s) => s.showAllLabels);
+  const xrayMode = useAssetStore((s) => s.xrayMode);
   const glbAvailable = useAssetStore((s) => s.glbAvailable);
   const roomModelMode = useAssetStore((s) => s.roomModelMode);
 
@@ -51,6 +55,7 @@ export function OfficeCanvas({ activeRoom, visibleAssets }: OfficeCanvasProps) {
   const resetCameraView = useAssetStore((s) => s.resetCameraView);
   const setCameraPreset = useAssetStore((s) => s.setCameraPreset);
   const toggleShowAllLabels = useAssetStore((s) => s.toggleShowAllLabels);
+  const toggleXrayMode = useAssetStore((s) => s.toggleXrayMode);
   const setRoomModelMode = useAssetStore((s) => s.setRoomModelMode);
 
   const isPlacing = interactionMode === 'place';
@@ -58,6 +63,12 @@ export function OfficeCanvas({ activeRoom, visibleAssets }: OfficeCanvasProps) {
   const interactiveSurface = isPlacing || isRepositioning;
   const hasRightDrawer =
     selectedAssetId !== null || (isPlacing && pendingPlacement !== null);
+
+  const clusters = useMemo(() => buildPinClusters(visibleAssets), [visibleAssets]);
+  const xrayPositions = useMemo(
+    () => (xrayMode ? getXrayExpandedPositions(visibleAssets) : null),
+    [xrayMode, visibleAssets]
+  );
 
   const handleSurfaceHover = useCallback((point: Vec3 | null) => {
     setHoverPoint(point);
@@ -115,10 +126,10 @@ export function OfficeCanvas({ activeRoom, visibleAssets }: OfficeCanvasProps) {
           shadow-mapSize={[2048, 2048]}
           shadow-camera-near={1}
           shadow-camera-far={34}
-          shadow-camera-left={-9}
-          shadow-camera-right={9}
-          shadow-camera-top={9}
-          shadow-camera-bottom={-9}
+          shadow-camera-left={-11}
+          shadow-camera-right={11}
+          shadow-camera-top={11}
+          shadow-camera-bottom={-11}
           shadow-bias={-0.0004}
         />
         <directionalLight position={[-8, 9, -6]} intensity={0.42} color="#dbeafe" />
@@ -127,43 +138,76 @@ export function OfficeCanvas({ activeRoom, visibleAssets }: OfficeCanvasProps) {
         <ContactShadows
           position={[0, -0.19, 0]}
           opacity={0.32}
-          scale={20}
+          scale={24}
           blur={2.2}
           far={4}
         />
 
-        {/* 3D Room (Active room template or custom GLB) */}
+        {/* 3D Room (Active room template or custom GLB, translucent furniture in X-Ray mode) */}
         <RoomModelLoader
           activeRoom={activeRoom}
+          xrayMode={xrayMode}
           interactiveSurface={interactiveSurface}
           onSurfaceHover={handleSurfaceHover}
           onSurfaceClick={handleSurfaceClick}
         />
 
-        {/* Placed 3D Asset Objects + Interactive Hotspot Pins */}
-        {visibleAssets.map((asset) => (
-          <group key={asset.id}>
-            {asset.model3d && asset.model3d.shape !== 'none' && (
-              <AssetModel3DMesh
-                model3d={asset.model3d}
-                position={asset.position}
-                isSelected={asset.id === selectedAssetId}
-                interactive={!interactiveSurface}
-                onSelect={() => selectAsset(asset.id, true)}
-                onHover={(hovered) => setHoveredAsset(hovered ? asset.id : null)}
-              />
-            )}
-            <AssetPin3D
-              asset={asset}
+        {/* Placed 3D Asset Objects */}
+        {visibleAssets.map((asset) =>
+          asset.model3d && asset.model3d.shape !== 'none' ? (
+            <AssetModel3DMesh
+              key={`mesh-${asset.id}`}
+              model3d={asset.model3d}
+              position={asset.position}
               isSelected={asset.id === selectedAssetId}
-              isHovered={asset.id === hoveredAssetId}
-              showAllLabels={showAllLabels}
+              xrayMode={xrayMode}
               interactive={!interactiveSurface}
-              onSelect={(id) => selectAsset(id, true)}
-              onHover={setHoveredAsset}
+              onSelect={() => selectAsset(asset.id, true)}
+              onHover={(hovered) => setHoveredAsset(hovered ? asset.id : null)}
             />
-          </group>
-        ))}
+          ) : null
+        )}
+
+        {/* Hotspot Pins: Expanded Individual Pins in X-Ray Mode vs Smart Clustered Pins in Normal Mode */}
+        {xrayMode && xrayPositions
+          ? visibleAssets.map((asset) => (
+              <AssetPin3D
+                key={`xray-${asset.id}`}
+                asset={asset}
+                overridePosition={xrayPositions.get(asset.id)}
+                xrayMode
+                isSelected={asset.id === selectedAssetId}
+                isHovered={asset.id === hoveredAssetId}
+                showAllLabels={showAllLabels}
+                interactive={!interactiveSurface}
+                onSelect={(id) => selectAsset(id, true)}
+                onHover={setHoveredAsset}
+              />
+            ))
+          : clusters.map((cluster) =>
+              cluster.items.length > 1 ? (
+                <AssetClusterPin3D
+                  key={cluster.id}
+                  cluster={cluster}
+                  isSelected={cluster.items.some((i) => i.id === selectedAssetId)}
+                  isHovered={cluster.items.some((i) => i.id === hoveredAssetId)}
+                  interactive={!interactiveSurface}
+                  onSelectCluster={(id) => selectAsset(id, true)}
+                  onHoverCluster={setHoveredAsset}
+                />
+              ) : (
+                <AssetPin3D
+                  key={cluster.primaryAsset.id}
+                  asset={cluster.primaryAsset}
+                  isSelected={cluster.primaryAsset.id === selectedAssetId}
+                  isHovered={cluster.primaryAsset.id === hoveredAssetId}
+                  showAllLabels={showAllLabels}
+                  interactive={!interactiveSurface}
+                  onSelect={(id) => selectAsset(id, true)}
+                  onHover={setHoveredAsset}
+                />
+              )
+            )}
 
         {/* Live Place / Reposition Cursor */}
         {interactiveSurface && hoverPoint && (
@@ -219,6 +263,17 @@ export function OfficeCanvas({ activeRoom, visibleAssets }: OfficeCanvasProps) {
         </div>
       )}
 
+      {/* X-Ray Active Indicator Chip (when not in Place Mode) */}
+      {!interactiveSurface && xrayMode && (
+        <div className="xray-indicator" role="status">
+          <ScanEye size={14} />
+          <span>Mode X-Ray Aktif · Menampilkan aset di dalam laci, bawah meja & lemari</span>
+          <button type="button" onClick={toggleXrayMode} aria-label="Matikan mode X-Ray">
+            <X size={13} />
+          </button>
+        </div>
+      )}
+
       {/* Bottom-Left Status Legend & Room Model Indicator */}
       <div className="stage-legend">
         <div className="stage-legend__items">
@@ -232,7 +287,7 @@ export function OfficeCanvas({ activeRoom, visibleAssets }: OfficeCanvasProps) {
             </div>
           ))}
         </div>
-        {glbAvailable && (
+        {glbAvailable && activeRoom.template === 'main_office' && (
           <button
             id="btn-toggle-room-model"
             type="button"
@@ -248,7 +303,7 @@ export function OfficeCanvas({ activeRoom, visibleAssets }: OfficeCanvasProps) {
         )}
       </div>
 
-      {/* Bottom-Center Camera Preset Bar + Reset View + Label Toggle */}
+      {/* Bottom-Right Camera Preset Bar + X-Ray + Label + Reset View */}
       <div className="stage-controls" aria-label="Kontrol Kamera 3D">
         <div className="stage-controls__group">
           {presetKeys.map((key) => (
@@ -264,6 +319,16 @@ export function OfficeCanvas({ activeRoom, visibleAssets }: OfficeCanvasProps) {
           ))}
         </div>
         <div className="stage-controls__divider" />
+        <button
+          id="btn-toggle-xray"
+          type="button"
+          className={`cam-action ${xrayMode ? 'is-active' : ''}`}
+          onClick={toggleXrayMode}
+          title="Mode tembus pandang untuk melihat aset di laci, bawah meja, dan dalam lemari"
+        >
+          <ScanEye size={14} />
+          <span>X-Ray</span>
+        </button>
         <button
           id="btn-toggle-labels"
           type="button"
@@ -283,7 +348,7 @@ export function OfficeCanvas({ activeRoom, visibleAssets }: OfficeCanvasProps) {
           title="Kembalikan posisi kamera ke tampilan awal"
         >
           <RotateCcw size={14} />
-          <span>Reset Kamera</span>
+          <span>Reset</span>
         </button>
       </div>
     </div>

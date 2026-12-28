@@ -65,6 +65,9 @@ const COLUMN_ALIASES: Record<string, string[]> = {
   y: ['y', 'pos_y', 'coord_y', 'posisi_y'],
   z: ['z', 'pos_z', 'coord_z', 'posisi_z'],
   position: ['position', 'posisi', 'koordinat', 'coordinates', 'coords'],
+  placement: ['placement', 'posisi_simpan', 'penempatan', 'letak', 'storage_type', 'lokasi_simpan'],
+  storageDetail: ['storage_detail', 'detail_simpan', 'detail_rak', 'laci', 'rak', 'drawer', 'shelf'],
+  containerCode: ['container_code', 'kode_wadah', 'parent_code', 'wadah', 'induk', 'parent_asset_id'],
 };
 
 function normalizeHeader(header: string): string {
@@ -73,6 +76,34 @@ function normalizeHeader(header: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '_')
     .replace(/^_+|_+$/g, '');
+}
+
+export function normalizePlacement(
+  raw: unknown
+): NonNullable<AssetItem['placement']> {
+  const val = String(raw ?? '')
+    .trim()
+    .toLowerCase();
+
+  if (!val) return 'surface';
+
+  if (val.includes('drawer') || val.includes('laci')) {
+    return 'drawer';
+  }
+  if (val.includes('under') || val.includes('bawah')) {
+    return 'under_desk';
+  }
+  if (
+    val.includes('cabinet') ||
+    val.includes('lemari') ||
+    val.includes('kabinet') ||
+    val.includes('rak') ||
+    val.includes('inside') ||
+    val.includes('dalam')
+  ) {
+    return 'inside_cabinet';
+  }
+  return 'surface';
 }
 
 export function normalizeStatus(raw: unknown): AssetStatus {
@@ -223,8 +254,9 @@ function normalizeRowsToAssets(
   });
 
   const usedIds = new Set<string>();
+  const rawContainerRefs: Array<string | undefined> = [];
 
-  const assets = normalizedRows.map((row, index) => {
+  const assets: AssetItem[] = normalizedRows.map((row, index) => {
     const numStr = String(index + 1).padStart(3, '0');
     const rawId = getField(row, 'id');
     const rawRoomId = getField(row, 'roomId');
@@ -235,12 +267,16 @@ function normalizeRowsToAssets(
     const rawSerial = getField(row, 'serial');
     const rawStatus = getField(row, 'status');
     const rawNotes = getField(row, 'notes');
+    const rawPlacement = getField(row, 'placement');
+    const rawStorageDetail = getField(row, 'storageDetail');
+    const rawContainerCode = getField(row, 'containerCode');
 
     let id = rawId ? String(rawId).trim() : `asset-${numStr}`;
     while (usedIds.has(id)) {
       id = `${id}-${index + 1}`;
     }
     usedIds.add(id);
+    rawContainerRefs.push(rawContainerCode ? String(rawContainerCode).trim() : undefined);
 
     let model3d: AssetItem['model3d'];
     const rawModel = row['model3d'];
@@ -260,6 +296,9 @@ function normalizeRowsToAssets(
       };
     }
 
+    const placement = normalizePlacement(rawPlacement);
+    const storageDetail = rawStorageDetail ? String(rawStorageDetail).trim() : '';
+
     return {
       id,
       roomId: rawRoomId ? String(rawRoomId).trim() : defaultRoomId,
@@ -271,8 +310,33 @@ function normalizeRowsToAssets(
       status: normalizeStatus(rawStatus),
       position: parsedCoords[index] ?? fallbackMap.get(index) ?? [0, 0.78, 0],
       notes: rawNotes ? String(rawNotes).trim() : '',
+      ...(placement !== 'surface' ? { placement } : {}),
+      ...(storageDetail ? { storageDetail } : {}),
       ...(model3d ? { model3d } : {}),
     };
+  });
+
+  // Resolve containerCode / parent_asset_id links and inherit parent coordinates if row had no explicit x/y/z
+  const byCode = new Map<string, AssetItem>();
+  const byId = new Map<string, AssetItem>();
+  for (const a of assets) {
+    byCode.set(a.code.toUpperCase(), a);
+    byId.set(a.id, a);
+  }
+
+  assets.forEach((asset, idx) => {
+    const ref = rawContainerRefs[idx];
+    if (!ref) return;
+    const parent = byId.get(ref) ?? byCode.get(ref.toUpperCase());
+    if (parent && parent.id !== asset.id) {
+      asset.parentAssetId = parent.id;
+      if (!parsedCoords[idx]) {
+        asset.position = [...parent.position];
+      }
+      if (!asset.placement) {
+        asset.placement = 'inside_cabinet';
+      }
+    }
   });
 
   return { assets, hadMissingCoords: missingIndices.length > 0 };
@@ -339,8 +403,12 @@ export function exportAssetsToCsv(assets: AssetItem[], roomName?: string): void 
     'x',
     'y',
     'z',
+    'placement',
+    'storage_detail',
+    'container_code',
   ];
   const lines = [headers.join(',')];
+  const idToCode = new Map(assets.map((a) => [a.id, a.code]));
 
   for (const asset of assets) {
     const row = [
@@ -355,6 +423,9 @@ export function exportAssetsToCsv(assets: AssetItem[], roomName?: string): void 
       asset.position[0],
       asset.position[1],
       asset.position[2],
+      asset.placement ?? 'surface',
+      asset.storageDetail ?? '',
+      asset.parentAssetId ? (idToCode.get(asset.parentAssetId) ?? asset.parentAssetId) : '',
     ];
     lines.push(row.map(escapeCsvCell).join(','));
   }

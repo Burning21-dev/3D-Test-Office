@@ -1,26 +1,30 @@
-id,code,name,category,brand,serial,status,notes,x,y,z
-asset-001,AST-001,PC Desktop Staf 1,Komputer & Laptop,HP ProDesk 400 G7,SN-HP-400G7-01,Aktif,Meja deret dinding utara sisi selatan (dekat lemari besi),-3.15,0.78,2.65
-asset-002,AST-002,Printer Multifungsi Epson L3210,Printer & Scanner,Epson,SN-EPS-3210-04,Aktif,Ditempatkan di meja kerja depan deret dinding utara,-2.85,0.78,1.85
-asset-003,AST-003,PC Desktop Staf 2,Komputer & Laptop,Lenovo ThinkCentre M70,SN-LNV-M70-11,Aktif,Workstation tengah deret dinding utara,-3.15,0.78,0.55
-asset-004,AST-004,PC Desktop Staf 3,Komputer & Laptop,Dell OptiPlex 3090,SN-DLL-3090-08,Perawatan,Perlu pembersihan kipas dan upgrade RAM ke 16GB,-3.15,0.78,-0.85
-asset-005,AST-005,PC Desktop Staf 4,Komputer & Laptop,Asus ExpertCenter D5,SN-ASU-D5-19,Aktif,Workstation ujung utara dekat pintu keluar,-3.15,0.78,-2.15
-asset-006,AST-006,Lemari Arsip Besi 4 Laci,Penyimpanan & Arsip,Brother,SN-BRH-FC4-02,Aktif,Lemari besi abu-abu penyimpanan dokumen aktif,-3.52,1.35,3.75
-asset-007,AST-007,Kabinet Gantung Dinding Utara,Furnitur,Custom Interior,SN-INT-OHC-01,Aktif,Deretan 8 pintu kabinet atas warna arang sepanjang dinding utara,-3.72,2.22,0.25
-asset-008,AST-008,Kulkas 2 Pintu Kantor,Elektronik & AC,Sharp Shine Series,SN-SHP-SJ236-01,Aktif,Area pantry dekat partisi pintu masuk,-2.12,1.48,-4.95
-asset-009,AST-009,Dispenser Air Galon Bawah,Elektronik & AC,Miyako WDP-300,SN-MYK-WDP3-01,Perawatan,Pemanas air kurang optimal dan dijadwalkan servis rutin,-1.28,1.02,-4.95
-asset-010,AST-010,Laptop Operasional 1,Komputer & Laptop,Asus VivoBook 14,SN-ASU-VB14-22,Aktif,Meja rak kayu dinding barat sisi kiri,0.18,0.78,-4.85
-asset-011,AST-011,Laptop Operasional 2,Komputer & Laptop,Lenovo ThinkPad E14,SN-LNV-E14-07,Aktif,Meja rak kayu dinding barat sisi kanan,1.52,0.78,-4.85
-asset-012,AST-012,Jam Dinding Utama,Elektronik & AC,Seiko QXA,SN-SKO-CLK-01,Aktif,Terpasang di dinding panel krem atas rak kayu,0.65,2.52,-5.36
-asset-013,AST-013,Lemari Pajangan Sudut,Furnitur,Custom Interior,SN-INT-DSP-03,Aktif,Rak piala dan hiasan panel garis cokelat-krem sudut barat daya,3.12,2.66,-4.98
-asset-014,AST-014,PC All-in-One Utama,Komputer & Laptop,HP Pavilion AIO 24,SN-HP-AIO24-05,Aktif,Unit layar putih dengan keyboard nirkabel di ujung pulau meja tengah,0.05,0.78,3.12
-asset-015,AST-015,Printer EcoTank Hitam,Printer & Scanner,Epson L5290,SN-EPS-5290-09,Aktif,Printer tinta infus di samping PC All-in-One utama,0.92,0.78,2.95
-asset-016,AST-016,Printer Dot Matrix Bersama,Printer & Scanner,Epson LQ-310,SN-EPS-LQ31-03,Perawatan,Di atas partisi meja tengah; pita tinta mulai tipis dan roller perlu dicek,0.45,1.18,0.88
-asset-017,AST-017,PC Desktop Tengah Barat,Komputer & Laptop,Acer Veriton X,SN-ACR-VX-14,Aktif,Pulau meja tengah menghadap koridor utama,-0.25,0.78,0.62
-asset-018,AST-018,PC Desktop Tengah Timur,Komputer & Laptop,HP ProOne 400,SN-HP-PO400-12,Rusak,Power supply mati total dan menunggu penggantian unit baru,1.15,0.78,-0.25
-asset-019,AST-019,Laptop Administrasi,Komputer & Laptop,HP ProBook 440 G9,SN-HP-PB440-18,Aktif,Pulau meja tengah sisi utara menghadap koridor,-0.25,0.78,-1.55
-asset-020,AST-020,Printer Laser Warna,Printer & Scanner,Canon imageCLASS LBP623,SN-CNN-623-02,Rusak,Muncul kode error fuser E000; belum dapat digunakan mencetak,0.45,1.18,-1.45
-asset-021,AST-021,AC Split Dinding 2 PK,Elektronik & AC,Daikin Inverter FTKQ50,SN-DKN-2PK-01,Aktif,Terpasang di atas pilar tengah dinding jendela,3.78,2.52,0.15
-asset-022,AST-022,PC Desktop Area Jendela 1,Komputer & Laptop,Lenovo IdeaCentre 3,SN-LNV-IC3-09,Aktif,Meja kerja deret jendela sisi timur,2.95,0.78,1.35
-asset-023,AST-023,PC Desktop Area Jendela 2,Komputer & Laptop,Dell Inspiron 3910,SN-DLL-3910-15,Aktif,Meja kerja deret jendela sisi barat daya,2.95,0.78,-1.35
-asset-024,AST-024,Lemari Arsip Vertikal Jendela,Penyimpanan & Arsip,Alba FC-104,SN-ALB-104-06,Aktif,Lemari arsip krem dekat partisi pojok istirahat,3.38,1.35,3.35
-asset-025,AST-025,Lemari Arsip Sliding Besar,Penyimpanan & Arsip,Custom Interior,SN-INT-WRD-01,Aktif,Lemari dinding 3 pintu geser krem dengan rak kayu terbuka di tengah,0.35,1.35,4.92
+id,code,name,category,brand,serial,status,notes,x,y,z,placement,storage_detail,container_code
+asset-001,AST-001,PC Desktop Staf 1,Komputer & Laptop,HP ProDesk 400 G7,SN-HP-400G7-01,Aktif,Meja deret dinding utara sisi selatan (dekat lemari besi),-3.15,0.78,2.65,surface,,
+asset-002,AST-002,Printer Multifungsi Epson L3210,Printer & Scanner,Epson,SN-EPS-3210-04,Aktif,Ditempatkan di meja kerja depan deret dinding utara,-2.85,0.78,1.85,surface,,
+asset-003,AST-003,PC Desktop Staf 2,Komputer & Laptop,Lenovo ThinkCentre M70,SN-LNV-M70-11,Aktif,Workstation tengah deret dinding utara,-3.15,0.78,0.55,surface,,
+asset-004,AST-004,PC Desktop Staf 3,Komputer & Laptop,Dell OptiPlex 3090,SN-DLL-3090-08,Perawatan,Perlu pembersihan kipas dan upgrade RAM ke 16GB,-3.15,0.78,-0.85,surface,,
+asset-005,AST-005,PC Desktop Staf 4,Komputer & Laptop,Asus ExpertCenter D5,SN-ASU-D5-19,Aktif,Workstation ujung utara dekat pintu keluar,-3.15,0.78,-2.15,surface,,
+asset-006,AST-006,Lemari Arsip Besi 4 Laci,Penyimpanan & Arsip,Brother,SN-BRH-FC4-02,Aktif,Lemari besi abu-abu penyimpanan dokumen aktif,-3.52,1.35,3.75,surface,,
+asset-007,AST-007,Kabinet Gantung Dinding Utara,Furnitur,Custom Interior,SN-INT-OHC-01,Aktif,Deretan 8 pintu kabinet atas warna arang sepanjang dinding utara,-3.72,2.22,0.25,surface,,
+asset-008,AST-008,Kulkas 2 Pintu Kantor,Elektronik & AC,Sharp Shine Series,SN-SHP-SJ236-01,Aktif,Area pantry dekat partisi pintu masuk,-2.12,1.48,-4.95,surface,,
+asset-009,AST-009,Dispenser Air Galon Bawah,Elektronik & AC,Miyako WDP-300,SN-MYK-WDP3-01,Perawatan,Pemanas air kurang optimal dan dijadwalkan servis rutin,-1.28,1.02,-4.95,surface,,
+asset-010,AST-010,Laptop Operasional 1,Komputer & Laptop,Asus VivoBook 14,SN-ASU-VB14-22,Aktif,Meja rak kayu dinding barat sisi kiri,0.18,0.78,-4.85,surface,,
+asset-011,AST-011,Laptop Operasional 2,Komputer & Laptop,Lenovo ThinkPad E14,SN-LNV-E14-07,Aktif,Meja rak kayu dinding barat sisi kanan,1.52,0.78,-4.85,surface,,
+asset-012,AST-012,Jam Dinding Utama,Elektronik & AC,Seiko QXA,SN-SKO-CLK-01,Aktif,Terpasang di dinding panel krem atas rak kayu,0.65,2.52,-5.36,surface,,
+asset-013,AST-013,Lemari Pajangan Sudut,Furnitur,Custom Interior,SN-INT-DSP-03,Aktif,Rak piala dan hiasan panel garis cokelat-krem sudut barat daya,3.12,2.66,-4.98,surface,,
+asset-014,AST-014,PC All-in-One Utama,Komputer & Laptop,HP Pavilion AIO 24,SN-HP-AIO24-05,Aktif,Unit layar putih dengan keyboard nirkabel di ujung pulau meja tengah,0.05,0.78,3.12,surface,,
+asset-015,AST-015,Printer EcoTank Hitam,Printer & Scanner,Epson L5290,SN-EPS-5290-09,Aktif,Printer tinta infus di samping PC All-in-One utama,0.92,0.78,2.95,surface,,
+asset-016,AST-016,Printer Dot Matrix Bersama,Printer & Scanner,Epson LQ-310,SN-EPS-LQ31-03,Perawatan,Di atas partisi meja tengah; pita tinta mulai tipis dan roller perlu dicek,0.45,1.18,0.88,surface,,
+asset-017,AST-017,PC Desktop Tengah Barat,Komputer & Laptop,Acer Veriton X,SN-ACR-VX-14,Aktif,Pulau meja tengah menghadap koridor utama,-0.25,0.78,0.62,surface,,
+asset-018,AST-018,PC Desktop Tengah Timur,Komputer & Laptop,HP ProOne 400,SN-HP-PO400-12,Rusak,Power supply mati total dan menunggu penggantian unit baru,1.15,0.78,-0.25,surface,,
+asset-019,AST-019,Laptop Administrasi,Komputer & Laptop,HP ProBook 440 G9,SN-HP-PB440-18,Aktif,Pulau meja tengah sisi utara menghadap koridor,-0.25,0.78,-1.55,surface,,
+asset-020,AST-020,Printer Laser Warna,Printer & Scanner,Canon imageCLASS LBP623,SN-CNN-623-02,Rusak,Muncul kode error fuser E000; belum dapat digunakan mencetak,0.45,1.18,-1.45,surface,,
+asset-021,AST-021,AC Split Dinding 2 PK,Elektronik & AC,Daikin Inverter FTKQ50,SN-DKN-2PK-01,Aktif,Terpasang di atas pilar tengah dinding jendela,3.78,2.52,0.15,surface,,
+asset-022,AST-022,PC Desktop Area Jendela 1,Komputer & Laptop,Lenovo IdeaCentre 3,SN-LNV-IC3-09,Aktif,Meja kerja deret jendela sisi timur,2.95,0.78,1.35,surface,,
+asset-023,AST-023,PC Desktop Area Jendela 2,Komputer & Laptop,Dell Inspiron 3910,SN-DLL-3910-15,Aktif,Meja kerja deret jendela sisi barat daya,2.95,0.78,-1.35,surface,,
+asset-024,AST-024,Lemari Arsip Vertikal Jendela,Penyimpanan & Arsip,Alba FC-104,SN-ALB-104-06,Aktif,Lemari arsip krem dekat partisi pojok istirahat,3.38,1.35,3.35,surface,,
+asset-025,AST-025,Lemari Arsip Sliding Besar,Penyimpanan & Arsip,Custom Interior,SN-INT-WRD-01,Aktif,Lemari dinding 3 pintu geser krem dengan rak kayu terbuka di tengah,0.35,1.35,4.92,surface,,
+asset-026,AST-026,UPS APC Back-UPS 650VA,Elektronik & AC,APC BX650LI,SN-APC-650-01,Aktif,Cadangan daya untuk PC All-in-One utama di bawah meja,,,,under_desk,Bawah Meja Kanan,AST-014
+asset-027,AST-027,Harddisk Eksternal 2TB,Komputer & Laptop,WD My Passport,SN-WD-2TB-03,Aktif,Backup arsip bulanan disimpan di laci meja utama,,,,drawer,Laci 1 Atas,AST-014
+asset-028,AST-028,Proyektor Portabel Epson,Elektronik & AC,Epson EB-E500,SN-EPS-E500-02,Perawatan,Disimpan di lemari sliding; kabel HDMI cadangan perlu diganti,,,,inside_cabinet,Rak Tengah Pintu 2,AST-025
+asset-029,AST-029,Router Cadangan Mikrotik,Elektronik & AC,Mikrotik hEX S,SN-MKT-HEX-04,Aktif,Perangkat jaringan cadangan tersimpan rapi di lemari,,,,inside_cabinet,Rak Atas Kiri,AST-025

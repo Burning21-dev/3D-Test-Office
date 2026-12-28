@@ -1,9 +1,11 @@
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
+  Archive,
   Box,
   Crosshair,
   Focus,
   MapPin,
+  Plus,
   RotateCcw,
   RotateCw,
   Save,
@@ -14,14 +16,18 @@ import {
 import { generateNextAssetCode, useAssetStore } from '../../store/useAssetStore';
 import {
   MODEL_3D_OPTIONS,
+  PLACEMENT_LIST,
+  PLACEMENT_META,
   STATUS_LIST,
   STATUS_META,
   type AssetItem,
   type AssetModel3D,
   type AssetStatus,
   type Builtin3DShape,
+  type StoragePlacement,
   type Vec3,
 } from '../../types/asset';
+import { getRelatedLocationAssets } from '../../utils/pinClustering';
 
 interface AssetDetailDrawerProps {
   categories: string[];
@@ -35,6 +41,9 @@ interface FormDraft {
   serial: string;
   status: AssetStatus;
   roomId: string;
+  placement: StoragePlacement;
+  storageDetail: string;
+  parentAssetId: string;
   x: string;
   y: string;
   z: string;
@@ -55,6 +64,9 @@ function assetToDraft(asset: AssetItem): FormDraft {
     serial: asset.serial,
     status: asset.status,
     roomId: asset.roomId,
+    placement: asset.placement ?? 'surface',
+    storageDetail: asset.storageDetail ?? '',
+    parentAssetId: asset.parentAssetId ?? '',
     x: String(asset.position[0]),
     y: String(asset.position[1]),
     z: String(asset.position[2]),
@@ -67,7 +79,13 @@ function assetToDraft(asset: AssetItem): FormDraft {
   };
 }
 
-function newAssetDraft(pos: Vec3, suggestedCode: string, roomId: string): FormDraft {
+function newAssetDraft(
+  pos: Vec3,
+  suggestedCode: string,
+  roomId: string,
+  defaultPlacement: StoragePlacement,
+  defaultParentId: string | null
+): FormDraft {
   return {
     code: suggestedCode,
     name: '',
@@ -76,6 +94,9 @@ function newAssetDraft(pos: Vec3, suggestedCode: string, roomId: string): FormDr
     serial: '',
     status: 'Active',
     roomId,
+    placement: defaultPlacement,
+    storageDetail: '',
+    parentAssetId: defaultParentId ?? '',
     x: String(pos[0]),
     y: String(pos[1]),
     z: String(pos[2]),
@@ -90,8 +111,11 @@ interface AssetDetailFormProps {
   categories: string[];
   isCreateMode: boolean;
   selectedAsset: AssetItem | null;
+  roomAssets: AssetItem[];
   activePosition: Vec3;
   activeRoomId: string;
+  defaultPlacement: StoragePlacement;
+  defaultParentId: string | null;
   suggestedCode: string;
 }
 
@@ -99,8 +123,11 @@ function AssetDetailForm({
   categories,
   isCreateMode,
   selectedAsset,
+  roomAssets,
   activePosition,
   activeRoomId,
+  defaultPlacement,
+  defaultParentId,
   suggestedCode,
 }: AssetDetailFormProps) {
   const glbInputRef = useRef<HTMLInputElement | null>(null);
@@ -110,6 +137,7 @@ function AssetDetailForm({
   const selectAsset = useAssetStore((s) => s.selectAsset);
   const focusOnPosition = useAssetStore((s) => s.focusOnPosition);
   const startRepositionMode = useAssetStore((s) => s.startRepositionMode);
+  const startAddInsideAsset = useAssetStore((s) => s.startAddInsideAsset);
   const cancelInteractionMode = useAssetStore((s) => s.cancelInteractionMode);
   const addAsset = useAssetStore((s) => s.addAsset);
   const updateAsset = useAssetStore((s) => s.updateAsset);
@@ -119,12 +147,11 @@ function AssetDetailForm({
   const [draft, setDraft] = useState<FormDraft>(() =>
     selectedAsset
       ? assetToDraft(selectedAsset)
-      : newAssetDraft(activePosition, suggestedCode, activeRoomId)
+      : newAssetDraft(activePosition, suggestedCode, activeRoomId, defaultPlacement, defaultParentId)
   );
   const [prevCoordsKey, setPrevCoordsKey] = useState(activePosition.join(','));
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
-  // Sync only coordinate inputs when user clicks a new 3D point in Place or Reposition mode
   const coordsKey = activePosition.join(',');
   if (coordsKey !== prevCoordsKey) {
     setPrevCoordsKey(coordsKey);
@@ -135,6 +162,25 @@ function AssetDetailForm({
       z: String(activePosition[2]),
     }));
   }
+
+  // Other items sharing this container or desk location (for Cluster / Container overview)
+  const relatedAssets = useMemo(() => {
+    if (!selectedAsset) return [];
+    return getRelatedLocationAssets(selectedAsset, roomAssets);
+  }, [selectedAsset, roomAssets]);
+
+  // Root container candidates in the same room (exclude self and items that are themselves children)
+  const containerOptions = useMemo(() => {
+    return roomAssets.filter(
+      (a) => a.id !== selectedAsset?.id && !a.parentAssetId
+    );
+  }, [roomAssets, selectedAsset?.id]);
+
+  // Anchor container id when user clicks "+ Tambah Isi di Sini"
+  const containerAnchorId = useMemo(() => {
+    if (!selectedAsset) return null;
+    return selectedAsset.parentAssetId ?? selectedAsset.id;
+  }, [selectedAsset]);
 
   const parseCoord = (raw: string, fallback: number): number => {
     const n = Number(raw.replace(',', '.'));
@@ -161,6 +207,22 @@ function AssetDetailForm({
       }
       return next;
     });
+  };
+
+  const handleParentChange = (nextParentId: string) => {
+    const parent = roomAssets.find((a) => a.id === nextParentId);
+    setDraft((prev) => ({
+      ...prev,
+      parentAssetId: nextParentId,
+      ...(parent
+        ? {
+            x: String(parent.position[0]),
+            y: String(parent.position[1]),
+            z: String(parent.position[2]),
+            placement: prev.placement === 'surface' ? 'inside_cabinet' : prev.placement,
+          }
+        : {}),
+    }));
   };
 
   const handleGlbUpload = (e: ChangeEvent<HTMLInputElement>) => {
@@ -221,6 +283,9 @@ function AssetDetailForm({
       serial: draft.serial.trim() || '-',
       status: draft.status,
       roomId: draft.roomId || activeRoomId,
+      placement: draft.placement,
+      storageDetail: draft.storageDetail.trim() || undefined,
+      parentAssetId: draft.parentAssetId || undefined,
       position,
       notes: draft.notes.trim(),
       model3d,
@@ -233,6 +298,11 @@ function AssetDetailForm({
     }
   };
 
+  const pendingParentObj =
+    isCreateMode && defaultParentId
+      ? roomAssets.find((a) => a.id === defaultParentId)
+      : null;
+
   return (
     <aside
       className="detail-drawer"
@@ -242,10 +312,20 @@ function AssetDetailForm({
         <div>
           <div className="detail-drawer__eyebrow">
             <MapPin size={12} />
-            <span>{isCreateMode ? 'Pin Aset Baru' : selectedAsset?.id}</span>
+            <span>
+              {isCreateMode
+                ? pendingParentObj
+                  ? `Simpan di ${pendingParentObj.code}`
+                  : 'Pin Aset Baru'
+                : selectedAsset?.id}
+            </span>
           </div>
           <h2 className="detail-drawer__title">
-            {isCreateMode ? 'Tambah Aset di Peta 3D' : selectedAsset?.name}
+            {isCreateMode
+              ? pendingParentObj
+                ? `Tambah Isi di ${pendingParentObj.name}`
+                : 'Tambah Aset di Peta 3D'
+              : selectedAsset?.name}
           </h2>
         </div>
 
@@ -261,6 +341,57 @@ function AssetDetailForm({
       </div>
 
       <form id="form-asset-detail" className="detail-drawer__body" onSubmit={handleSubmit}>
+        {/* Container / Cluster Contents Switcher */}
+        {!isCreateMode && selectedAsset && relatedAssets.length > 1 && (
+          <div className="container-contents" aria-label="Isi lokasi atau wadah ini">
+            <div className="container-contents__head">
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                <Archive size={13} />
+                <strong>Isi Lokasi / Wadah ({relatedAssets.length} Aset)</strong>
+              </span>
+              {containerAnchorId && (
+                <button
+                  id="btn-add-inside-cluster"
+                  type="button"
+                  className="container-contents__add"
+                  onClick={() => startAddInsideAsset(containerAnchorId)}
+                >
+                  <Plus size={12} />
+                  <span>Tambah Isi</span>
+                </button>
+              )}
+            </div>
+
+            <div className="container-contents__list">
+              {relatedAssets.map((item) => {
+                const stMeta = STATUS_META[item.status];
+                const pl = item.placement ?? 'surface';
+                const active = item.id === selectedAsset.id;
+                return (
+                  <button
+                    key={item.id}
+                    id={`cluster-item-${item.id}`}
+                    type="button"
+                    className={`container-item ${active ? 'is-active' : ''}`}
+                    onClick={() => selectAsset(item.id, false)}
+                  >
+                    <span className="asset-card__dot" style={{ backgroundColor: stMeta.color }} />
+                    <div className="container-item__main">
+                      <span className="container-item__title">
+                        <code>{item.code}</code> {item.name}
+                      </span>
+                      <span className="container-item__sub">
+                        {PLACEMENT_META[pl].shortLabel}
+                        {item.storageDetail ? ` · ${item.storageDetail}` : ''}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         <div className="form-field">
           <label>Kondisi / Status Pin</label>
           <div className="status-picker" role="radiogroup" aria-label="Status aset">
@@ -303,7 +434,7 @@ function AssetDetailForm({
               className="form-input form-input--mono"
               value={draft.code}
               onChange={(e) => setDraft((prev) => ({ ...prev, code: e.target.value }))}
-              placeholder="AST-026"
+              placeholder="AST-030"
               required
             />
           </div>
@@ -335,10 +466,82 @@ function AssetDetailForm({
             className="form-input"
             value={draft.name}
             onChange={(e) => setDraft((prev) => ({ ...prev, name: e.target.value }))}
-            placeholder="Contoh: Printer Epson L3210"
+            placeholder="Contoh: UPS APC 650VA / Harddisk Eksternal"
             required
             autoFocus={isCreateMode}
           />
+        </div>
+
+        {/* Storage Placement & Container Linking Box */}
+        <div className="coords-box">
+          <div className="coords-box__head">
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+              <Archive size={13} />
+              Posisi Penyimpanan & Wadah
+            </span>
+            {!isCreateMode && selectedAsset && relatedAssets.length <= 1 && (
+              <button
+                id="btn-add-inside-single"
+                type="button"
+                className="container-contents__add"
+                onClick={() => startAddInsideAsset(selectedAsset.id)}
+                title="Tambahkan aset lain di dalam laci, bawah meja, atau dalam lemari ini"
+              >
+                <Plus size={12} />
+                <span>Tambah Isi</span>
+              </button>
+            )}
+          </div>
+
+          <div className="placement-grid" role="radiogroup" aria-label="Posisi penyimpanan">
+            {PLACEMENT_LIST.map((pl) => {
+              const active = draft.placement === pl;
+              return (
+                <button
+                  key={pl}
+                  id={`btn-placement-${pl}`}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  className={`placement-option ${active ? 'is-selected' : ''}`}
+                  onClick={() => setDraft((prev) => ({ ...prev, placement: pl }))}
+                >
+                  {PLACEMENT_META[pl].shortLabel}
+                </button>
+              );
+            })}
+          </div>
+
+          {draft.placement !== 'surface' && (
+            <div className="form-field">
+              <label htmlFor="field-storage-detail">Detail Laci / Rak / Posisi</label>
+              <input
+                id="field-storage-detail"
+                type="text"
+                className="form-input"
+                value={draft.storageDetail}
+                onChange={(e) => setDraft((prev) => ({ ...prev, storageDetail: e.target.value }))}
+                placeholder={PLACEMENT_META[draft.placement].placeholder}
+              />
+            </div>
+          )}
+
+          <div className="form-field">
+            <label htmlFor="field-parent-asset">Disimpan di Aset / Wadah Induk (Opsional)</label>
+            <select
+              id="field-parent-asset"
+              className="select-field"
+              value={draft.parentAssetId}
+              onChange={(e) => handleParentChange(e.target.value)}
+            >
+              <option value="">— Berdiri sendiri (pakai koordinat X, Y, Z) —</option>
+              {containerOptions.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.code} · {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
         <div className="form-grid">
@@ -350,7 +553,7 @@ function AssetDetailForm({
               className="form-input"
               value={draft.brand}
               onChange={(e) => setDraft((prev) => ({ ...prev, brand: e.target.value }))}
-              placeholder="HP / Epson / Daikin"
+              placeholder="HP / Epson / APC"
             />
           </div>
 
@@ -637,6 +840,8 @@ export function AssetDetailDrawer({ categories }: AssetDetailDrawerProps) {
   const selectedAssetId = useAssetStore((s) => s.selectedAssetId);
   const interactionMode = useAssetStore((s) => s.interactionMode);
   const pendingPlacement = useAssetStore((s) => s.pendingPlacement);
+  const pendingParentAssetId = useAssetStore((s) => s.pendingParentAssetId);
+  const pendingDefaultPlacement = useAssetStore((s) => s.pendingDefaultPlacement);
 
   const selectedAsset = selectedAssetId
     ? assets.find((a) => a.id === selectedAssetId) ?? null
@@ -653,12 +858,19 @@ export function AssetDetailDrawer({ categories }: AssetDetailDrawerProps) {
 
   return (
     <AssetDetailForm
-      key={isCreateMode ? `create-new-${activeRoomId}` : selectedAsset?.id ?? 'none'}
+      key={
+        isCreateMode
+          ? `create-new-${activeRoomId}-${pendingParentAssetId ?? 'free'}`
+          : selectedAsset?.id ?? 'none'
+      }
       categories={categories}
       isCreateMode={isCreateMode}
       selectedAsset={selectedAsset}
+      roomAssets={roomAssets}
       activePosition={activePosition}
       activeRoomId={activeRoomId}
+      defaultPlacement={pendingDefaultPlacement}
+      defaultParentId={pendingParentAssetId}
       suggestedCode={generateNextAssetCode(roomAssets.length > 0 ? roomAssets : assets)}
     />
   );

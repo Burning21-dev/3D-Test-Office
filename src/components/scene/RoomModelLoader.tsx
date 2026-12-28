@@ -12,6 +12,7 @@ const PUBLIC_GLB_URL = '/office.glb';
 
 interface RoomModelLoaderProps {
   activeRoom: RoomConfig;
+  xrayMode: boolean;
   interactiveSurface: boolean;
   onSurfaceHover: (point: Vec3 | null) => void;
   onSurfaceClick: (point: Vec3) => void;
@@ -205,6 +206,7 @@ function UploadedRoomGlbView({
  */
 export function RoomModelLoader({
   activeRoom,
+  xrayMode,
   interactiveSurface,
   onSurfaceHover,
   onSurfaceClick,
@@ -257,6 +259,7 @@ export function RoomModelLoader({
   const genericFallback = (
     <GenericOfficeRoom
       room={activeRoom}
+      xrayMode={xrayMode}
       interactiveSurface={interactiveSurface}
       onSurfaceHover={onSurfaceHover}
       onSurfaceClick={onSurfaceClick}
@@ -281,6 +284,7 @@ export function RoomModelLoader({
 
   const proceduralMainFallback = (
     <ProceduralOffice
+      xrayMode={xrayMode}
       interactiveSurface={interactiveSurface}
       onSurfaceHover={onSurfaceHover}
       onSurfaceClick={onSurfaceClick}

@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { ThreeEvent } from '@react-three/fiber';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { AssetModel3D, Builtin3DShape } from '../../types/asset';
+import { applyXrayToObject } from '../../utils/xrayMaterial';
 
 interface AssetModel3DMeshProps {
   model3d: AssetModel3D;
   position: [number, number, number];
   isSelected: boolean;
+  xrayMode: boolean;
   interactive: boolean;
   onSelect: () => void;
   onHover: (hovered: boolean) => void;
@@ -255,10 +257,17 @@ export function AssetModel3DMesh({
   model3d,
   position,
   isSelected,
+  xrayMode,
   interactive,
   onSelect,
   onHover,
 }: AssetModel3DMeshProps) {
+  const rootRef = useRef<THREE.Group>(null);
+
+  useEffect(() => {
+    applyXrayToObject(rootRef.current, xrayMode);
+  }, [xrayMode, model3d.shape, model3d.glbDataUrl]);
+
   if (model3d.shape === 'none') return null;
 
   const rotRad = ((model3d.rotationY ?? 0) * Math.PI) / 180;
@@ -286,9 +295,11 @@ export function AssetModel3DMesh({
 
   return (
     <group
+      ref={rootRef}
       position={position}
       rotation={[0, rotRad, 0]}
       scale={[scale, scale, scale]}
+      userData={{ xrayTarget: true }}
       onClick={handleClick}
       onPointerOver={handlePointerOver}
       onPointerOut={handlePointerOut}

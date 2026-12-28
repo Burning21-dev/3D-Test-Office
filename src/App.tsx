@@ -8,7 +8,7 @@ import { ImportConfirmModal, type ImportDecision } from './components/ui/ImportC
 import { RoomModal } from './components/ui/RoomModal';
 import { useAssetStore } from './store/useAssetStore';
 import { parseImportFile, type ParsedImportPayload } from './utils/assetIO';
-import { DEFAULT_MAIN_ROOM, ROOM_TEMPLATE_OPTIONS } from './types/asset';
+import { DEFAULT_MAIN_ROOM, PLACEMENT_META, ROOM_TEMPLATE_OPTIONS } from './types/asset';
 
 interface PendingImport {
   filename: string;
@@ -23,6 +23,7 @@ export function App() {
   const searchQuery = useAssetStore((s) => s.searchQuery);
   const categoryFilter = useAssetStore((s) => s.categoryFilter);
   const statusFilter = useAssetStore((s) => s.statusFilter);
+  const placementFilter = useAssetStore((s) => s.placementFilter);
   const interactionMode = useAssetStore((s) => s.interactionMode);
   const toast = useAssetStore((s) => s.toast);
 
@@ -112,6 +113,10 @@ export function App() {
       if (statusFilter !== 'ALL' && asset.status !== statusFilter) {
         return false;
       }
+      const pl = asset.placement ?? 'surface';
+      if (placementFilter !== 'ALL' && pl !== placementFilter) {
+        return false;
+      }
       if (!q) return true;
       return (
         asset.code.toLowerCase().includes(q) ||
@@ -119,10 +124,12 @@ export function App() {
         asset.category.toLowerCase().includes(q) ||
         asset.brand.toLowerCase().includes(q) ||
         asset.serial.toLowerCase().includes(q) ||
-        asset.notes.toLowerCase().includes(q)
+        asset.notes.toLowerCase().includes(q) ||
+        (asset.storageDetail ?? '').toLowerCase().includes(q) ||
+        PLACEMENT_META[pl].label.toLowerCase().includes(q)
       );
     });
-  }, [activeRoomAssets, searchQuery, categoryFilter, statusFilter]);
+  }, [activeRoomAssets, searchQuery, categoryFilter, statusFilter, placementFilter]);
 
   // Keep selected pin visible in 3D if it belongs to the active room
   const visible3DAssets = useMemo(() => {
