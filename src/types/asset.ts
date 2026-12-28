@@ -1,0 +1,103 @@
+export type AssetStatus = 'Active' | 'Maintenance' | 'Broken';
+
+export type Vec3 = [number, number, number];
+
+export interface AssetItem {
+  id: string;
+  code: string;
+  name: string;
+  category: string;
+  brand: string;
+  serial: string;
+  status: AssetStatus;
+  position: Vec3;
+  notes: string;
+}
+
+export type InteractionMode = 'view' | 'place' | 'reposition';
+
+export type CameraPresetKey = 'overview' | 'top' | 'wardrobe' | 'window' | 'pantry';
+
+export interface CameraGoal {
+  position: Vec3;
+  target: Vec3;
+  requestId: number;
+}
+
+export interface StatusMeta {
+  value: AssetStatus;
+  label: string;
+  color: string;
+  ringColor: string;
+  softBg: string;
+  softText: string;
+  softBorder: string;
+}
+
+export const STATUS_META: Record<AssetStatus, StatusMeta> = {
+  Active: {
+    value: 'Active',
+    label: 'Aktif',
+    color: '#10b981',
+    ringColor: '#34d399',
+    softBg: '#ecfdf5',
+    softText: '#047857',
+    softBorder: '#a7f3d0',
+  },
+  Maintenance: {
+    value: 'Maintenance',
+    label: 'Perawatan',
+    color: '#f59e0b',
+    ringColor: '#fbbf24',
+    softBg: '#fffbeb',
+    softText: '#b45309',
+    softBorder: '#fde68a',
+  },
+  Broken: {
+    value: 'Broken',
+    label: 'Rusak',
+    color: '#ef4444',
+    ringColor: '#f87171',
+    softBg: '#fef2f2',
+    softText: '#b91c1c',
+    softBorder: '#fecaca',
+  },
+};
+
+export const STATUS_LIST: AssetStatus[] = ['Active', 'Maintenance', 'Broken'];
+
+export const DEFAULT_CAMERA_VIEW: { position: Vec3; target: Vec3 } = {
+  position: [-7.4, 7.6, 8.8],
+  target: [0.1, 0.7, 0.0],
+};
+
+export const CAMERA_PRESETS: Record<
+  CameraPresetKey,
+  { label: string; position: Vec3; target: Vec3 }
+> = {
+  overview: {
+    label: 'Isometrik',
+    position: [-7.4, 7.6, 8.8],
+    target: [0.1, 0.7, 0.0],
+  },
+  top: {
+    label: 'Denah Atas',
+    position: [0.0, 13.8, 0.6],
+    target: [0.0, 0.2, 0.0],
+  },
+  wardrobe: {
+    label: 'Area Lemari',
+    position: [-3.2, 3.6, -1.8],
+    target: [0.4, 1.1, 4.4],
+  },
+  window: {
+    label: 'Area Jendela',
+    position: [-2.8, 3.8, 4.8],
+    target: [2.6, 1.0, 0.1],
+  },
+  pantry: {
+    label: 'Area Pantry & Rak',
+    position: [1.6, 3.6, 2.2],
+    target: [-0.4, 1.0, -4.6],
+  },
+};

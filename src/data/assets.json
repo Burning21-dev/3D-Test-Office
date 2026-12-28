@@ -1,0 +1,377 @@
+[
+  {
+    "id": "asset-001",
+    "code": "AST-001",
+    "name": "PC Desktop Staf 1",
+    "category": "Komputer & Laptop",
+    "brand": "HP ProDesk 400 G7",
+    "serial": "SN-HP-400G7-01",
+    "status": "Active",
+    "position": [
+      -3.15,
+      0.78,
+      2.65
+    ],
+    "notes": "Meja deret dinding utara sisi selatan (dekat lemari besi)"
+  },
+  {
+    "id": "asset-002",
+    "code": "AST-002",
+    "name": "Printer Multifungsi Epson L3210",
+    "category": "Printer & Scanner",
+    "brand": "Epson",
+    "serial": "SN-EPS-3210-04",
+    "status": "Active",
+    "position": [
+      -2.85,
+      0.78,
+      1.85
+    ],
+    "notes": "Ditempatkan di meja kerja depan deret dinding utara"
+  },
+  {
+    "id": "asset-003",
+    "code": "AST-003",
+    "name": "PC Desktop Staf 2",
+    "category": "Komputer & Laptop",
+    "brand": "Lenovo ThinkCentre M70",
+    "serial": "SN-LNV-M70-11",
+    "status": "Active",
+    "position": [
+      -3.15,
+      0.78,
+      0.55
+    ],
+    "notes": "Workstation tengah deret dinding utara"
+  },
+  {
+    "id": "asset-004",
+    "code": "AST-004",
+    "name": "PC Desktop Staf 3",
+    "category": "Komputer & Laptop",
+    "brand": "Dell OptiPlex 3090",
+    "serial": "SN-DLL-3090-08",
+    "status": "Maintenance",
+    "position": [
+      -3.15,
+      0.78,
+      -0.85
+    ],
+    "notes": "Perlu pembersihan kipas dan upgrade RAM ke 16GB"
+  },
+  {
+    "id": "asset-005",
+    "code": "AST-005",
+    "name": "PC Desktop Staf 4",
+    "category": "Komputer & Laptop",
+    "brand": "Asus ExpertCenter D5",
+    "serial": "SN-ASU-D5-19",
+    "status": "Active",
+    "position": [
+      -3.15,
+      0.78,
+      -2.15
+    ],
+    "notes": "Workstation ujung utara dekat pintu keluar"
+  },
+  {
+    "id": "asset-006",
+    "code": "AST-006",
+    "name": "Lemari Arsip Besi 4 Laci",
+    "category": "Penyimpanan & Arsip",
+    "brand": "Brother",
+    "serial": "SN-BRH-FC4-02",
+    "status": "Active",
+    "position": [
+      -3.52,
+      1.35,
+      3.75
+    ],
+    "notes": "Lemari besi abu-abu penyimpanan dokumen aktif"
+  },
+  {
+    "id": "asset-007",
+    "code": "AST-007",
+    "name": "Kabinet Gantung Dinding Utara",
+    "category": "Furnitur",
+    "brand": "Custom Interior",
+    "serial": "SN-INT-OHC-01",
+    "status": "Active",
+    "position": [
+      -3.72,
+      2.22,
+      0.25
+    ],
+    "notes": "Deretan 8 pintu kabinet atas warna arang sepanjang dinding utara"
+  },
+  {
+    "id": "asset-008",
+    "code": "AST-008",
+    "name": "Kulkas 2 Pintu Kantor",
+    "category": "Elektronik & AC",
+    "brand": "Sharp Shine Series",
+    "serial": "SN-SHP-SJ236-01",
+    "status": "Active",
+    "position": [
+      -2.12,
+      1.48,
+      -4.95
+    ],
+    "notes": "Area pantry dekat partisi pintu masuk"
+  },
+  {
+    "id": "asset-009",
+    "code": "AST-009",
+    "name": "Dispenser Air Galon Bawah",
+    "category": "Elektronik & AC",
+    "brand": "Miyako WDP-300",
+    "serial": "SN-MYK-WDP3-01",
+    "status": "Maintenance",
+    "position": [
+      -1.28,
+      1.02,
+      -4.95
+    ],
+    "notes": "Pemanas air kurang optimal dan dijadwalkan servis rutin"
+  },
+  {
+    "id": "asset-010",
+    "code": "AST-010",
+    "name": "Laptop Operasional 1",
+    "category": "Komputer & Laptop",
+    "brand": "Asus VivoBook 14",
+    "serial": "SN-ASU-VB14-22",
+    "status": "Active",
+    "position": [
+      0.18,
+      0.78,
+      -4.85
+    ],
+    "notes": "Meja rak kayu dinding barat sisi kiri"
+  },
+  {
+    "id": "asset-011",
+    "code": "AST-011",
+    "name": "Laptop Operasional 2",
+    "category": "Komputer & Laptop",
+    "brand": "Lenovo ThinkPad E14",
+    "serial": "SN-LNV-E14-07",
+    "status": "Active",
+    "position": [
+      1.52,
+      0.78,
+      -4.85
+    ],
+    "notes": "Meja rak kayu dinding barat sisi kanan"
+  },
+  {
+    "id": "asset-012",
+    "code": "AST-012",
+    "name": "Jam Dinding Utama",
+    "category": "Elektronik & AC",
+    "brand": "Seiko QXA",
+    "serial": "SN-SKO-CLK-01",
+    "status": "Active",
+    "position": [
+      0.65,
+      2.52,
+      -5.36
+    ],
+    "notes": "Terpasang di dinding panel krem atas rak kayu"
+  },
+  {
+    "id": "asset-013",
+    "code": "AST-013",
+    "name": "Lemari Pajangan Sudut",
+    "category": "Furnitur",
+    "brand": "Custom Interior",
+    "serial": "SN-INT-DSP-03",
+    "status": "Active",
+    "position": [
+      3.12,
+      2.66,
+      -4.98
+    ],
+    "notes": "Rak piala dan hiasan panel garis cokelat-krem sudut barat daya"
+  },
+  {
+    "id": "asset-014",
+    "code": "AST-014",
+    "name": "PC All-in-One Utama",
+    "category": "Komputer & Laptop",
+    "brand": "HP Pavilion AIO 24",
+    "serial": "SN-HP-AIO24-05",
+    "status": "Active",
+    "position": [
+      0.05,
+      0.78,
+      3.12
+    ],
+    "notes": "Unit layar putih dengan keyboard nirkabel di ujung pulau meja tengah"
+  },
+  {
+    "id": "asset-015",
+    "code": "AST-015",
+    "name": "Printer EcoTank Hitam",
+    "category": "Printer & Scanner",
+    "brand": "Epson L5290",
+    "serial": "SN-EPS-5290-09",
+    "status": "Active",
+    "position": [
+      0.92,
+      0.78,
+      2.95
+    ],
+    "notes": "Printer tinta infus di samping PC All-in-One utama"
+  },
+  {
+    "id": "asset-016",
+    "code": "AST-016",
+    "name": "Printer Dot Matrix Bersama",
+    "category": "Printer & Scanner",
+    "brand": "Epson LQ-310",
+    "serial": "SN-EPS-LQ31-03",
+    "status": "Maintenance",
+    "position": [
+      0.45,
+      1.18,
+      0.88
+    ],
+    "notes": "Di atas partisi meja tengah; pita tinta mulai tipis dan roller perlu dicek"
+  },
+  {
+    "id": "asset-017",
+    "code": "AST-017",
+    "name": "PC Desktop Tengah Barat",
+    "category": "Komputer & Laptop",
+    "brand": "Acer Veriton X",
+    "serial": "SN-ACR-VX-14",
+    "status": "Active",
+    "position": [
+      -0.25,
+      0.78,
+      0.62
+    ],
+    "notes": "Pulau meja tengah menghadap koridor utama"
+  },
+  {
+    "id": "asset-018",
+    "code": "AST-018",
+    "name": "PC Desktop Tengah Timur",
+    "category": "Komputer & Laptop",
+    "brand": "HP ProOne 400",
+    "serial": "SN-HP-PO400-12",
+    "status": "Broken",
+    "position": [
+      1.15,
+      0.78,
+      -0.25
+    ],
+    "notes": "Power supply mati total dan menunggu penggantian unit baru"
+  },
+  {
+    "id": "asset-019",
+    "code": "AST-019",
+    "name": "Laptop Administrasi",
+    "category": "Komputer & Laptop",
+    "brand": "HP ProBook 440 G9",
+    "serial": "SN-HP-PB440-18",
+    "status": "Active",
+    "position": [
+      -0.25,
+      0.78,
+      -1.55
+    ],
+    "notes": "Pulau meja tengah sisi utara menghadap koridor"
+  },
+  {
+    "id": "asset-020",
+    "code": "AST-020",
+    "name": "Printer Laser Warna",
+    "category": "Printer & Scanner",
+    "brand": "Canon imageCLASS LBP623",
+    "serial": "SN-CNN-623-02",
+    "status": "Broken",
+    "position": [
+      0.45,
+      1.18,
+      -1.45
+    ],
+    "notes": "Muncul kode error fuser E000; belum dapat digunakan mencetak"
+  },
+  {
+    "id": "asset-021",
+    "code": "AST-021",
+    "name": "AC Split Dinding 2 PK",
+    "category": "Elektronik & AC",
+    "brand": "Daikin Inverter FTKQ50",
+    "serial": "SN-DKN-2PK-01",
+    "status": "Active",
+    "position": [
+      3.78,
+      2.52,
+      0.15
+    ],
+    "notes": "Terpasang di atas pilar tengah dinding jendela"
+  },
+  {
+    "id": "asset-022",
+    "code": "AST-022",
+    "name": "PC Desktop Area Jendela 1",
+    "category": "Komputer & Laptop",
+    "brand": "Lenovo IdeaCentre 3",
+    "serial": "SN-LNV-IC3-09",
+    "status": "Active",
+    "position": [
+      2.95,
+      0.78,
+      1.35
+    ],
+    "notes": "Meja kerja deret jendela sisi timur"
+  },
+  {
+    "id": "asset-023",
+    "code": "AST-023",
+    "name": "PC Desktop Area Jendela 2",
+    "category": "Komputer & Laptop",
+    "brand": "Dell Inspiron 3910",
+    "serial": "SN-DLL-3910-15",
+    "status": "Active",
+    "position": [
+      2.95,
+      0.78,
+      -1.35
+    ],
+    "notes": "Meja kerja deret jendela sisi barat daya"
+  },
+  {
+    "id": "asset-024",
+    "code": "AST-024",
+    "name": "Lemari Arsip Vertikal Jendela",
+    "category": "Penyimpanan & Arsip",
+    "brand": "Alba FC-104",
+    "serial": "SN-ALB-104-06",
+    "status": "Active",
+    "position": [
+      3.38,
+      1.35,
+      3.35
+    ],
+    "notes": "Lemari arsip krem dekat partisi pojok istirahat"
+  },
+  {
+    "id": "asset-025",
+    "code": "AST-025",
+    "name": "Lemari Arsip Sliding Besar",
+    "category": "Penyimpanan & Arsip",
+    "brand": "Custom Interior",
+    "serial": "SN-INT-WRD-01",
+    "status": "Active",
+    "position": [
+      0.35,
+      1.35,
+      4.92
+    ],
+    "notes": "Lemari dinding 3 pintu geser krem dengan rak kayu terbuka di tengah"
+  }
+]

@@ -1,0 +1,273 @@
+import { useCallback, useState } from 'react';
+import { Canvas } from '@react-three/fiber';
+import { ContactShadows } from '@react-three/drei';
+import {
+  Crosshair,
+  Eye,
+  EyeOff,
+  RotateCcw,
+  Tag,
+  X,
+  Box,
+} from 'lucide-react';
+import { RoomModelLoader } from './RoomModelLoader';
+import { AssetPin3D } from './AssetPin3D';
+import { PlacementCursor3D } from './PlacementCursor3D';
+import { CameraRig } from './CameraRig';
+import { useAssetStore } from '../../store/useAssetStore';
+import {
+  CAMERA_PRESETS,
+  DEFAULT_CAMERA_VIEW,
+  STATUS_LIST,
+  STATUS_META,
+  type AssetItem,
+  type CameraPresetKey,
+  type Vec3,
+} from '../../types/asset';
+
+interface OfficeCanvasProps {
+  visibleAssets: AssetItem[];
+}
+
+export function OfficeCanvas({ visibleAssets }: OfficeCanvasProps) {
+  const [hoverPoint, setHoverPoint] = useState<Vec3 | null>(null);
+
+  const selectedAssetId = useAssetStore((s) => s.selectedAssetId);
+  const hoveredAssetId = useAssetStore((s) => s.hoveredAssetId);
+  const interactionMode = useAssetStore((s) => s.interactionMode);
+  const pendingPlacement = useAssetStore((s) => s.pendingPlacement);
+  const showAllLabels = useAssetStore((s) => s.showAllLabels);
+  const glbAvailable = useAssetStore((s) => s.glbAvailable);
+  const roomModelMode = useAssetStore((s) => s.roomModelMode);
+
+  const selectAsset = useAssetStore((s) => s.selectAsset);
+  const setHoveredAsset = useAssetStore((s) => s.setHoveredAsset);
+  const setPendingPlacement = useAssetStore((s) => s.setPendingPlacement);
+  const updateAsset = useAssetStore((s) => s.updateAsset);
+  const cancelInteractionMode = useAssetStore((s) => s.cancelInteractionMode);
+  const resetCameraView = useAssetStore((s) => s.resetCameraView);
+  const setCameraPreset = useAssetStore((s) => s.setCameraPreset);
+  const toggleShowAllLabels = useAssetStore((s) => s.toggleShowAllLabels);
+  const setRoomModelMode = useAssetStore((s) => s.setRoomModelMode);
+
+  const isPlacing = interactionMode === 'place';
+  const isRepositioning = interactionMode === 'reposition';
+  const interactiveSurface = isPlacing || isRepositioning;
+  const hasRightDrawer =
+    selectedAssetId !== null || (isPlacing && pendingPlacement !== null);
+
+  const handleSurfaceHover = useCallback((point: Vec3 | null) => {
+    setHoverPoint(point);
+  }, []);
+
+  const handleSurfaceClick = useCallback(
+    (point: Vec3) => {
+      if (interactionMode === 'place') {
+        setPendingPlacement(point);
+        setHoverPoint(null);
+      } else if (interactionMode === 'reposition' && selectedAssetId) {
+        updateAsset(selectedAssetId, { position: point });
+        setHoverPoint(null);
+      }
+    },
+    [interactionMode, selectedAssetId, setPendingPlacement, updateAsset]
+  );
+
+  const presetKeys: CameraPresetKey[] = ['overview', 'top', 'wardrobe', 'window', 'pantry'];
+
+  return (
+    <div
+      className={`canvas-stage ${interactiveSurface ? 'is-placing' : ''} ${
+        hasRightDrawer ? 'has-drawer' : ''
+      }`}
+    >
+      <Canvas
+        shadows
+        dpr={[1, 2]}
+        camera={{
+          position: DEFAULT_CAMERA_VIEW.position,
+          fov: 42,
+          near: 0.1,
+          far: 100,
+        }}
+        onPointerMissed={() => {
+          if (interactionMode === 'view') {
+            selectAsset(null, false);
+          }
+        }}
+      >
+        <color attach="background" args={['#edf0f4']} />
+        <fog attach="fog" args={['#edf0f4', 24, 48]} />
+
+        {/* Balanced architectural studio lighting */}
+        <hemisphereLight args={['#ffffff', '#d8d0c3', 0.95]} />
+        <directionalLight
+          position={[10, 14, 4]}
+          intensity={1.15}
+          color="#fffaf0"
+          castShadow
+          shadow-mapSize={[2048, 2048]}
+          shadow-camera-near={1}
+          shadow-camera-far={34}
+          shadow-camera-left={-9}
+          shadow-camera-right={9}
+          shadow-camera-top={9}
+          shadow-camera-bottom={-9}
+          shadow-bias={-0.0004}
+        />
+        <directionalLight position={[-8, 9, -6]} intensity={0.42} color="#dbeafe" />
+
+        {/* Subtle grounded contact shadow beneath the architectural floor slab */}
+        <ContactShadows
+          position={[0, -0.19, 0]}
+          opacity={0.32}
+          scale={20}
+          blur={2.2}
+          far={4}
+        />
+
+        {/* 3D Room (Automatic /public/office.glb or Photo-Matched Procedural Room) */}
+        <RoomModelLoader
+          interactiveSurface={interactiveSurface}
+          onSurfaceHover={handleSurfaceHover}
+          onSurfaceClick={handleSurfaceClick}
+        />
+
+        {/* Interactive Asset Hotspot Pins */}
+        {visibleAssets.map((asset) => (
+          <AssetPin3D
+            key={asset.id}
+            asset={asset}
+            isSelected={asset.id === selectedAssetId}
+            isHovered={asset.id === hoveredAssetId}
+            showAllLabels={showAllLabels}
+            interactive={!interactiveSurface}
+            onSelect={(id) => selectAsset(id, true)}
+            onHover={setHoveredAsset}
+          />
+        ))}
+
+        {/* Live Place / Reposition Cursor */}
+        {interactiveSurface && hoverPoint && (
+          <PlacementCursor3D
+            position={hoverPoint}
+            label={
+              isRepositioning
+                ? 'Klik untuk Pindah ke Sini'
+                : 'Klik untuk Taruh Pin Baru'
+            }
+          />
+        )}
+
+        {/* Locked preview pin while entering details for a new asset */}
+        {isPlacing && pendingPlacement && (
+          <PlacementCursor3D
+            position={pendingPlacement}
+            locked
+            label="Posisi Aset Baru"
+          />
+        )}
+
+        <CameraRig />
+      </Canvas>
+
+      {/* Active Mode Banner (Place Mode / Reposition Mode) */}
+      {interactiveSurface && (
+        <div className="stage-banner" role="status">
+          <div className="stage-banner__icon">
+            <Crosshair size={16} />
+          </div>
+          <div className="stage-banner__text">
+            <strong>
+              {isRepositioning ? 'Mode Pindah Posisi Pin' : 'Mode Tambah Pin Aset'}
+            </strong>
+            <span>
+              {isRepositioning
+                ? 'Klik titik baru di lantai, meja, atau rak pada ruangan 3D untuk memindahkan aset.'
+                : pendingPlacement
+                  ? 'Titik 3D terpilih. Lengkapi detail aset di panel kanan atau klik titik lain untuk mengubah posisi.'
+                  : 'Klik di mana saja pada lantai, meja kerja, atau lemari di ruangan 3D untuk menjatuhkan pin aset baru.'}
+            </span>
+          </div>
+          <button
+            id="btn-cancel-mode"
+            type="button"
+            className="stage-banner__cancel"
+            onClick={cancelInteractionMode}
+          >
+            <X size={14} />
+            <span>Batal</span>
+          </button>
+        </div>
+      )}
+
+      {/* Bottom-Left Status Legend & Room Model Indicator */}
+      <div className="stage-legend">
+        <div className="stage-legend__items">
+          {STATUS_LIST.map((st) => (
+            <div key={st} className="legend-chip">
+              <span
+                className="legend-chip__dot"
+                style={{ backgroundColor: STATUS_META[st].color }}
+              />
+              <span>{STATUS_META[st].label}</span>
+            </div>
+          ))}
+        </div>
+        {glbAvailable && (
+          <button
+            id="btn-toggle-room-model"
+            type="button"
+            className="legend-model-btn"
+            onClick={() =>
+              setRoomModelMode(roomModelMode === 'procedural' ? 'glb' : 'procedural')
+            }
+            title="Ganti sumber model 3D ruangan"
+          >
+            <Box size={13} />
+            <span>{roomModelMode === 'procedural' ? 'Ruang Prosedural' : 'Model office.glb'}</span>
+          </button>
+        )}
+      </div>
+
+      {/* Bottom-Center Camera Preset Bar + Reset View + Label Toggle */}
+      <div className="stage-controls" aria-label="Kontrol Kamera 3D">
+        <div className="stage-controls__group">
+          {presetKeys.map((key) => (
+            <button
+              key={key}
+              id={`btn-camera-${key}`}
+              type="button"
+              className="cam-pill"
+              onClick={() => setCameraPreset(key)}
+            >
+              {CAMERA_PRESETS[key].label}
+            </button>
+          ))}
+        </div>
+        <div className="stage-controls__divider" />
+        <button
+          id="btn-toggle-labels"
+          type="button"
+          className={`cam-action ${showAllLabels ? 'is-active' : ''}`}
+          onClick={toggleShowAllLabels}
+          title="Tampilkan atau sembunyikan semua kode pin"
+        >
+          {showAllLabels ? <Eye size={14} /> : <EyeOff size={14} />}
+          <Tag size={13} />
+          <span>Label</span>
+        </button>
+        <button
+          id="btn-reset-view"
+          type="button"
+          className="cam-action cam-action--primary"
+          onClick={resetCameraView}
+          title="Kembalikan posisi kamera ke tampilan awal"
+        >
+          <RotateCcw size={14} />
+          <span>Reset Kamera</span>
+        </button>
+      </div>
+    </div>
+  );
+}
