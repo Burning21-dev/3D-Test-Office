@@ -2,6 +2,55 @@ export type AssetStatus = 'Active' | 'Maintenance' | 'Broken';
 
 export type Vec3 = [number, number, number];
 
+export type Builtin3DShape =
+  | 'none'
+  | 'desk'
+  | 'chair'
+  | 'pc'
+  | 'laptop'
+  | 'printer'
+  | 'cabinet'
+  | 'fridge'
+  | 'dispenser'
+  | 'ac'
+  | 'custom_glb';
+
+export interface AssetModel3D {
+  shape: Builtin3DShape;
+  rotationY?: number;
+  scale?: number;
+  glbDataUrl?: string;
+  glbName?: string;
+}
+
+export interface Model3DOption {
+  shape: Builtin3DShape;
+  label: string;
+  pinOffsetY: number;
+}
+
+export const MODEL_3D_OPTIONS: Model3DOption[] = [
+  { shape: 'none', label: 'Hanya Pin (Tanpa Objek 3D)', pinOffsetY: 0 },
+  { shape: 'desk', label: 'Meja Kerja', pinOffsetY: 0.8 },
+  { shape: 'chair', label: 'Kursi Kantor', pinOffsetY: 0.96 },
+  { shape: 'pc', label: 'PC Desktop & Monitor', pinOffsetY: 0.48 },
+  { shape: 'laptop', label: 'Laptop', pinOffsetY: 0.28 },
+  { shape: 'printer', label: 'Printer / Scanner', pinOffsetY: 0.28 },
+  { shape: 'cabinet', label: 'Lemari Arsip', pinOffsetY: 1.38 },
+  { shape: 'fridge', label: 'Kulkas 2 Pintu', pinOffsetY: 1.52 },
+  { shape: 'dispenser', label: 'Dispenser Air', pinOffsetY: 1.04 },
+  { shape: 'ac', label: 'Unit AC Split', pinOffsetY: 0.36 },
+  { shape: 'custom_glb', label: 'Upload Model .glb Custom', pinOffsetY: 1.05 },
+];
+
+export function getModelPinOffsetY(model3d?: AssetModel3D): number {
+  if (!model3d || model3d.shape === 'none') return 0;
+  const option = MODEL_3D_OPTIONS.find((m) => m.shape === model3d.shape);
+  const base = option?.pinOffsetY ?? 0.6;
+  const scale = model3d.scale ?? 1;
+  return Number((base * scale).toFixed(2));
+}
+
 export interface AssetItem {
   id: string;
   code: string;
@@ -12,6 +61,7 @@ export interface AssetItem {
   status: AssetStatus;
   position: Vec3;
   notes: string;
+  model3d?: AssetModel3D;
 }
 
 export type InteractionMode = 'view' | 'place' | 'reposition';

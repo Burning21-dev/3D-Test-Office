@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
-import { STATUS_META, type AssetItem } from '../../types/asset';
+import { getModelPinOffsetY, STATUS_META, type AssetItem } from '../../types/asset';
 
 interface AssetPin3DProps {
   asset: AssetItem;
@@ -28,6 +28,7 @@ export function AssetPin3D({
   const meta = STATUS_META[asset.status];
 
   const [x, y, z] = asset.position;
+  const pinY = y + getModelPinOffsetY(asset.model3d) + 0.015;
 
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
@@ -83,7 +84,7 @@ export function AssetPin3D({
   const showCompactLabel = !showDetailedLabel && showAllLabels;
 
   return (
-    <group position={[x, y + 0.015, z]}>
+    <group position={[x, pinY, z]}>
       {/* Ground/desk base ring anchor */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]}>
         <ringGeometry args={[0.06, 0.11, 24]} />

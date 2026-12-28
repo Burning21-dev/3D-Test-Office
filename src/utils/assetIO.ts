@@ -220,6 +220,24 @@ function normalizeRowsToAssets(rawRows: Record<string, unknown>[]): AssetItem[] 
     }
     usedIds.add(id);
 
+    let model3d: AssetItem['model3d'];
+    const rawModel = row['model3d'];
+    if (
+      typeof rawModel === 'object' &&
+      rawModel !== null &&
+      'shape' in rawModel &&
+      typeof (rawModel as { shape: unknown }).shape === 'string'
+    ) {
+      const m = rawModel as Record<string, unknown>;
+      model3d = {
+        shape: m.shape as NonNullable<AssetItem['model3d']>['shape'],
+        rotationY: typeof m.rotationY === 'number' ? m.rotationY : 0,
+        scale: typeof m.scale === 'number' ? m.scale : 1,
+        glbDataUrl: typeof m.glbDataUrl === 'string' ? m.glbDataUrl : undefined,
+        glbName: typeof m.glbName === 'string' ? m.glbName : undefined,
+      };
+    }
+
     return {
       id,
       code: rawCode ? String(rawCode).trim() : `AST-${numStr}`,
@@ -230,6 +248,7 @@ function normalizeRowsToAssets(rawRows: Record<string, unknown>[]): AssetItem[] 
       status: normalizeStatus(rawStatus),
       position: parsedCoords[index] ?? fallbackMap.get(index) ?? [0, 0.85, 0],
       notes: rawNotes ? String(rawNotes).trim() : '',
+      ...(model3d ? { model3d } : {}),
     };
   });
 }

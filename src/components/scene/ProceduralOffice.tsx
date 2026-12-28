@@ -324,6 +324,20 @@ export function ProceduralOffice({
     }
   });
 
+  const isObjectVisible = (obj: THREE.Object3D): boolean => {
+    let cur: THREE.Object3D | null = obj;
+    while (cur) {
+      if (!cur.visible) return false;
+      cur = cur.parent;
+    }
+    return true;
+  };
+
+  const getFirstVisiblePoint = (intersections: THREE.Intersection[]): THREE.Vector3 | null => {
+    const hit = intersections.find((item) => isObjectVisible(item.object));
+    return hit ? hit.point : null;
+  };
+
   const handlePointerDown = (e: ThreeEvent<PointerEvent>) => {
     if (!interactiveSurface) return;
     pointerDownRef.current = { x: e.clientX, y: e.clientY };
@@ -332,7 +346,11 @@ export function ProceduralOffice({
   const handlePointerMove = (e: ThreeEvent<PointerEvent>) => {
     if (!interactiveSurface) return;
     e.stopPropagation();
-    const p = e.point;
+    const p = getFirstVisiblePoint(e.intersections);
+    if (!p) {
+      onSurfaceHover(null);
+      return;
+    }
     onSurfaceHover([
       Number(p.x.toFixed(2)),
       Number(Math.max(0.02, p.y).toFixed(2)),
@@ -353,7 +371,8 @@ export function ProceduralOffice({
       if (Math.hypot(dx, dy) > 6) return;
     }
     e.stopPropagation();
-    const p = e.point;
+    const p = getFirstVisiblePoint(e.intersections);
+    if (!p) return;
     onSurfaceClick([
       Number(p.x.toFixed(2)),
       Number(Math.max(0.02, p.y).toFixed(2)),

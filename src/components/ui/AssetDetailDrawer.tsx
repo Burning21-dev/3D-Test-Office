@@ -1,11 +1,25 @@
-import { useState, type FormEvent } from 'react';
-import { Crosshair, Focus, MapPin, Save, Trash2, X } from 'lucide-react';
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import {
+  Box,
+  Crosshair,
+  Focus,
+  MapPin,
+  RotateCcw,
+  RotateCw,
+  Save,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
 import { generateNextAssetCode, useAssetStore } from '../../store/useAssetStore';
 import {
+  MODEL_3D_OPTIONS,
   STATUS_LIST,
   STATUS_META,
   type AssetItem,
+  type AssetModel3D,
   type AssetStatus,
+  type Builtin3DShape,
   type Vec3,
 } from '../../types/asset';
 
@@ -24,6 +38,11 @@ interface FormDraft {
   y: string;
   z: string;
   notes: string;
+  shape: Builtin3DShape;
+  rotationY: number;
+  scale: number;
+  glbDataUrl?: string;
+  glbName?: string;
 }
 
 function assetToDraft(asset: AssetItem): FormDraft {
@@ -38,6 +57,11 @@ function assetToDraft(asset: AssetItem): FormDraft {
     y: String(asset.position[1]),
     z: String(asset.position[2]),
     notes: asset.notes,
+    shape: asset.model3d?.shape ?? 'none',
+    rotationY: asset.model3d?.rotationY ?? 0,
+    scale: asset.model3d?.scale ?? 1,
+    glbDataUrl: asset.model3d?.glbDataUrl,
+    glbName: asset.model3d?.glbName,
   };
 }
 
@@ -53,6 +77,9 @@ function newAssetDraft(pos: Vec3, suggestedCode: string): FormDraft {
     y: String(pos[1]),
     z: String(pos[2]),
     notes: '',
+    shape: 'none',
+    rotationY: 0,
+    scale: 1,
   };
 }
 
@@ -71,6 +98,8 @@ function AssetDetailForm({
   activePosition,
   suggestedCode,
 }: AssetDetailFormProps) {
+  const glbInputRef = useRef<HTMLInputElement | null>(null);
+
   const interactionMode = useAssetStore((s) => s.interactionMode);
   const selectAsset = useAssetStore((s) => s.selectAsset);
   const focusOnPosition = useAssetStore((s) => s.focusOnPosition);
@@ -79,6 +108,7 @@ function AssetDetailForm({
   const addAsset = useAssetStore((s) => s.addAsset);
   const updateAsset = useAssetStore((s) => s.updateAsset);
   const deleteAsset = useAssetStore((s) => s.deleteAsset);
+  const showToast = useAssetStore((s) => s.showToast);
 
   const [draft, setDraft] = useState<FormDraft>(() =>
     selectedAsset ? assetToDraft(selectedAsset) : newAssetDraft(activePosition, suggestedCode)
@@ -103,6 +133,57 @@ function AssetDetailForm({
     return Number.isFinite(n) ? Number(n.toFixed(2)) : fallback;
   };
 
+  const buildModel3d = (next: FormDraft): AssetModel3D | undefined => {
+    if (next.shape === 'none') return undefined;
+    return {
+      shape: next.shape,
+      rotationY: next.rotationY,
+      scale: next.scale,
+      ...(next.shape === 'custom_glb' && next.glbDataUrl
+        ? { glbDataUrl: next.glbDataUrl, glbName: next.glbName }
+        : {}),
+    };
+  };
+
+  const applyModelUpdate = (patch: Partial<FormDraft>) => {
+    setDraft((prev) => {
+      const next = { ...prev, ...patch };
+      if (!isCreateMode && selectedAsset) {
+        updateAsset(selectedAsset.id, { model3d: buildModel3d(next) }, { silent: true });
+      }
+      return next;
+    });
+  };
+
+  const handleGlbUpload = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    if (!file.name.toLowerCase().endsWith('.glb')) {
+      showToast('Gunakan file 3D berformat .glb', 'error');
+      return;
+    }
+
+    if (file.size > 4 * 1024 * 1024) {
+      showToast('Ukuran file .glb terlalu besar (maks. 4 MB agar tersimpan di browser).', 'error');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        applyModelUpdate({
+          shape: 'custom_glb',
+          glbDataUrl: reader.result,
+          glbName: file.name,
+        });
+        showToast(`Model 3D "${file.name}" berhasil dimuat.`, 'success');
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleClose = () => {
     if (isCreateMode) {
       cancelInteractionMode();
@@ -122,6 +203,8 @@ function AssetDetailForm({
       parseCoord(draft.z, 0),
     ];
 
+    const model3d = buildModel3d(draft);
+
     const payload = {
       code: draft.code.trim() || suggestedCode,
       name: trimmedName,
@@ -131,6 +214,7 @@ function AssetDetailForm({
       status: draft.status,
       position,
       notes: draft.notes.trim(),
+      model3d,
     };
 
     if (isCreateMode) {
@@ -274,6 +358,114 @@ function AssetDetailForm({
           </div>
         </div>
 
+        {/* 3D Object Placement Section */}
+        <div className="coords-box">
+          <div className="coords-box__head">
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+              <Box size={13} />
+              Objek 3D di Ruangan
+            </span>
+          </div>
+
+          <select
+            id="select-3d-shape"
+            className="select-field"
+            value={draft.shape}
+            onChange={(e) => applyModelUpdate({ shape: e.target.value as Builtin3DShape })}
+            aria-label="Pilih bentuk objek 3D"
+          >
+            {MODEL_3D_OPTIONS.map((opt) => (
+              <option key={opt.shape} value={opt.shape}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+
+          {draft.shape === 'custom_glb' && (
+            <div className="glb-upload-row">
+              <button
+                id="btn-upload-glb"
+                type="button"
+                className="btn"
+                style={{ height: '30px', fontSize: '11.5px', flex: 1 }}
+                onClick={() => glbInputRef.current?.click()}
+              >
+                <Upload size={13} />
+                <span>{draft.glbName ? draft.glbName : 'Pilih File .glb (maks. 4 MB)'}</span>
+              </button>
+              <input
+                ref={glbInputRef}
+                type="file"
+                accept=".glb"
+                style={{ display: 'none' }}
+                onChange={handleGlbUpload}
+              />
+            </div>
+          )}
+
+          {draft.shape !== 'none' && (
+            <div className="model3d-controls">
+              <div className="model3d-control-row">
+                <div className="model3d-control-label">
+                  <span>Rotasi</span>
+                  <code>{draft.rotationY}°</code>
+                </div>
+                <div className="model3d-slider-wrap">
+                  <button
+                    id="btn-rotate-ccw"
+                    type="button"
+                    className="btn btn--icon"
+                    style={{ width: '26px', height: '26px' }}
+                    title="Putar -45°"
+                    onClick={() =>
+                      applyModelUpdate({ rotationY: (draft.rotationY + 315) % 360 })
+                    }
+                  >
+                    <RotateCcw size={12} />
+                  </button>
+                  <input
+                    id="slider-rotation-y"
+                    type="range"
+                    min={0}
+                    max={355}
+                    step={5}
+                    value={draft.rotationY}
+                    onChange={(e) => applyModelUpdate({ rotationY: Number(e.target.value) })}
+                  />
+                  <button
+                    id="btn-rotate-cw"
+                    type="button"
+                    className="btn btn--icon"
+                    style={{ width: '26px', height: '26px' }}
+                    title="Putar +45°"
+                    onClick={() =>
+                      applyModelUpdate({ rotationY: (draft.rotationY + 45) % 360 })
+                    }
+                  >
+                    <RotateCw size={12} />
+                  </button>
+                </div>
+              </div>
+
+              <div className="model3d-control-row">
+                <div className="model3d-control-label">
+                  <span>Skala</span>
+                  <code>{draft.scale.toFixed(1)}x</code>
+                </div>
+                <input
+                  id="slider-scale-3d"
+                  type="range"
+                  min={0.5}
+                  max={2.0}
+                  step={0.1}
+                  value={draft.scale}
+                  onChange={(e) => applyModelUpdate({ scale: Number(e.target.value) })}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+
         <div className="coords-box">
           <div className="coords-box__head">
             <span>Koordinat 3D (Meter)</span>
@@ -313,7 +505,7 @@ function AssetDetailForm({
               <input
                 id="field-coord-x"
                 type="number"
-                step="0.05"
+                step="0.01"
                 value={draft.x}
                 onChange={(e) => setDraft((prev) => ({ ...prev, x: e.target.value }))}
               />
@@ -323,7 +515,7 @@ function AssetDetailForm({
               <input
                 id="field-coord-y"
                 type="number"
-                step="0.05"
+                step="0.01"
                 min="0.02"
                 value={draft.y}
                 onChange={(e) => setDraft((prev) => ({ ...prev, y: e.target.value }))}
@@ -334,7 +526,7 @@ function AssetDetailForm({
               <input
                 id="field-coord-z"
                 type="number"
-                step="0.05"
+                step="0.01"
                 value={draft.z}
                 onChange={(e) => setDraft((prev) => ({ ...prev, z: e.target.value }))}
               />

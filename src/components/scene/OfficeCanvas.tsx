@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { RoomModelLoader } from './RoomModelLoader';
 import { AssetPin3D } from './AssetPin3D';
+import { AssetModel3DMesh } from './AssetModel3DMesh';
 import { PlacementCursor3D } from './PlacementCursor3D';
 import { CameraRig } from './CameraRig';
 import { useAssetStore } from '../../store/useAssetStore';
@@ -133,18 +134,29 @@ export function OfficeCanvas({ visibleAssets }: OfficeCanvasProps) {
           onSurfaceClick={handleSurfaceClick}
         />
 
-        {/* Interactive Asset Hotspot Pins */}
+        {/* Placed 3D Asset Objects + Interactive Hotspot Pins */}
         {visibleAssets.map((asset) => (
-          <AssetPin3D
-            key={asset.id}
-            asset={asset}
-            isSelected={asset.id === selectedAssetId}
-            isHovered={asset.id === hoveredAssetId}
-            showAllLabels={showAllLabels}
-            interactive={!interactiveSurface}
-            onSelect={(id) => selectAsset(id, true)}
-            onHover={setHoveredAsset}
-          />
+          <group key={asset.id}>
+            {asset.model3d && asset.model3d.shape !== 'none' && (
+              <AssetModel3DMesh
+                model3d={asset.model3d}
+                position={asset.position}
+                isSelected={asset.id === selectedAssetId}
+                interactive={!interactiveSurface}
+                onSelect={() => selectAsset(asset.id, true)}
+                onHover={(hovered) => setHoveredAsset(hovered ? asset.id : null)}
+              />
+            )}
+            <AssetPin3D
+              asset={asset}
+              isSelected={asset.id === selectedAssetId}
+              isHovered={asset.id === hoveredAssetId}
+              showAllLabels={showAllLabels}
+              interactive={!interactiveSurface}
+              onSelect={(id) => selectAsset(id, true)}
+              onHover={setHoveredAsset}
+            />
+          </group>
         ))}
 
         {/* Live Place / Reposition Cursor */}

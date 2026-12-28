@@ -49,7 +49,11 @@ interface AssetStoreState {
   cancelInteractionMode: () => void;
   setPendingPlacement: (position: Vec3 | null) => void;
   addAsset: (input: Omit<AssetItem, 'id'>) => AssetItem;
-  updateAsset: (id: string, patch: Partial<Omit<AssetItem, 'id'>>) => void;
+  updateAsset: (
+    id: string,
+    patch: Partial<Omit<AssetItem, 'id'>>,
+    options?: { silent?: boolean }
+  ) => void;
   deleteAsset: (id: string) => void;
   replaceAllAssets: (assets: AssetItem[]) => void;
   resetToDefaultAssets: () => void;
@@ -223,7 +227,7 @@ export const useAssetStore = create<AssetStoreState>()(
         return newAsset;
       },
 
-      updateAsset: (id, patch) => {
+      updateAsset: (id, patch, options) => {
         set((state) => ({
           assets: state.assets.map((asset) =>
             asset.id === id
@@ -234,11 +238,15 @@ export const useAssetStore = create<AssetStoreState>()(
               : asset
           ),
           interactionMode: state.interactionMode === 'reposition' ? 'view' : state.interactionMode,
-          toast: {
-            id: ++toastCounter,
-            message: 'Perubahan aset berhasil disimpan.',
-            tone: 'success',
-          },
+          ...(options?.silent
+            ? {}
+            : {
+                toast: {
+                  id: ++toastCounter,
+                  message: 'Perubahan aset berhasil disimpan.',
+                  tone: 'success',
+                },
+              }),
         }));
       },
 

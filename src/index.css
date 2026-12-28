@@ -1108,6 +1108,53 @@ button {
   outline: none;
 }
 
+.glb-upload-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.model3d-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.model3d-control-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.model3d-control-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.model3d-control-label code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-primary);
+}
+
+.model3d-slider-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.model3d-slider-wrap input[type='range'],
+.model3d-control-row > input[type='range'] {
+  flex: 1;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
 .delete-confirm {
   padding: 10px 12px;
   border-radius: var(--radius-md);
