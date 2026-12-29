@@ -33,21 +33,24 @@ export function GlbPreviewCanvas({ glbPath, height = 280 }: GlbPreviewCanvasProp
   return (
     <div className="glb-preview-stage" style={{ height: `${height}px` }}>
       <Canvas
-        shadows
-        dpr={[1, 2]}
+        dpr={[1, 1.5]}
+        gl={{ antialias: true, powerPreference: 'high-performance' }}
         camera={{ position: [1.45, 1.05, 1.65], fov: 36, near: 0.05, far: 30 }}
       >
         <color attach="background" args={['#f3f5f8']} />
-        <hemisphereLight args={['#ffffff', '#d8d0c3', 1.1]} />
-        <directionalLight position={[4, 6, 4]} intensity={1.3} castShadow />
+        <hemisphereLight args={['#ffffff', '#d8d0c3', 1.15]} />
+        <directionalLight position={[4, 6, 4]} intensity={1.25} />
         <directionalLight position={[-4, 3, -3]} intensity={0.45} color="#dbeafe" />
 
         <TurntableGlb key={glbPath} glbPath={glbPath} />
 
         <ContactShadows
-          position={[0, -0.33, 0]}
-          opacity={0.35}
-          scale={3.5}
+          key={`shadow-${glbPath}`}
+          frames={1}
+          resolution={256}
+          position={[0, -0.36, 0]}
+          opacity={0.32}
+          scale={3.4}
           blur={2}
           far={1.8}
         />

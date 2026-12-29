@@ -40,17 +40,23 @@ export function applyXrayToObject(root: THREE.Object3D | null, enabled: boolean)
         } satisfies SavedMaterialState;
       }
 
-      if (enabled) {
-        mat.transparent = true;
-        mat.opacity = 0.22;
-        mat.depthWrite = false;
-        mat.needsUpdate = true;
-      } else {
-        const orig = mat.userData.__xrayOrig as SavedMaterialState;
-        mat.transparent = orig.transparent;
-        mat.opacity = orig.opacity;
-        mat.depthWrite = orig.depthWrite;
-        mat.needsUpdate = true;
+      const orig = mat.userData.__xrayOrig as SavedMaterialState;
+      const nextTransparent = enabled ? true : orig.transparent;
+      const nextOpacity = enabled ? 0.22 : orig.opacity;
+      const nextDepthWrite = enabled ? false : orig.depthWrite;
+
+      if (
+        mat.transparent !== nextTransparent ||
+        mat.opacity !== nextOpacity ||
+        mat.depthWrite !== nextDepthWrite
+      ) {
+        const transparentChanged = mat.transparent !== nextTransparent;
+        mat.transparent = nextTransparent;
+        mat.opacity = nextOpacity;
+        mat.depthWrite = nextDepthWrite;
+        if (transparentChanged) {
+          mat.needsUpdate = true;
+        }
       }
     });
   });

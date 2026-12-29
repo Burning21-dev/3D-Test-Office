@@ -1,4 +1,4 @@
-import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Component, memo, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { useGLTF } from '@react-three/drei';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
@@ -78,7 +78,7 @@ function GlbModelView({
       }
       if ((obj as THREE.Mesh).isMesh) {
         const mesh = obj as THREE.Mesh;
-        mesh.castShadow = true;
+        mesh.castShadow = obj.name === 'furniture' || obj.parent?.name === 'furniture';
         mesh.receiveShadow = true;
         if (Array.isArray(mesh.material)) {
           mesh.material = mesh.material.map((m) => m.clone());
@@ -89,8 +89,7 @@ function GlbModelView({
     });
 
     // Only auto-recenter arbitrary third-party GLBs; our generated office.glb already uses exact room coordinates
-    const hasNamedCutaway = Boolean(cloned.getObjectByName('wall_neg_x'));
-    if (!hasNamedCutaway) {
+    if (!cloned.getObjectByName('wall_neg_x')) {
       const box = new THREE.Box3().setFromObject(cloned);
       if (!box.isEmpty()) {
         const center = new THREE.Vector3();
@@ -101,15 +100,28 @@ function GlbModelView({
     return cloned;
   }, [scene]);
 
+  const cutawayWallsRef = useRef<{
+    wNegX: THREE.Object3D | null;
+    wPosX: THREE.Object3D | null;
+    wNegZ: THREE.Object3D | null;
+    wPosZ: THREE.Object3D | null;
+  }>({ wNegX: null, wPosX: null, wNegZ: null, wPosZ: null });
+
+  useEffect(() => {
+    cutawayWallsRef.current = {
+      wNegX: normalizedScene.getObjectByName('wall_neg_x') ?? null,
+      wPosX: normalizedScene.getObjectByName('wall_pos_x') ?? null,
+      wNegZ: normalizedScene.getObjectByName('wall_neg_z') ?? null,
+      wPosZ: normalizedScene.getObjectByName('wall_pos_z') ?? null,
+    };
+  }, [normalizedScene]);
+
   useEffect(() => {
     applyXrayToObject(normalizedScene, xrayMode);
   }, [normalizedScene, xrayMode]);
 
   useFrame(({ camera }) => {
-    const wNegX = normalizedScene.getObjectByName('wall_neg_x');
-    const wPosX = normalizedScene.getObjectByName('wall_pos_x');
-    const wNegZ = normalizedScene.getObjectByName('wall_neg_z');
-    const wPosZ = normalizedScene.getObjectByName('wall_pos_z');
+    const { wNegX, wPosX, wNegZ, wPosZ } = cutawayWallsRef.current;
     if (wNegX) wNegX.visible = camera.position.x > -4.15;
     if (wPosX) wPosX.visible = camera.position.x < 4.15;
     if (wNegZ) wNegZ.visible = camera.position.z > -5.65;
@@ -253,7 +265,7 @@ function UploadedRoomGlbView({
  * - main_office -> /public/office.glb if valid binary glTF exists, else ProceduralOffice
  * - meeting_room / empty_room -> GenericOfficeRoom sized to room.width x room.length
  */
-export function RoomModelLoader({
+export const RoomModelLoader = memo(function RoomModelLoader({
   activeRoom,
   xrayMode,
   interactiveSurface,
@@ -360,4 +372,4 @@ export function RoomModelLoader({
       </Suspense>
     </GlbErrorBoundary>
   );
-}
+});

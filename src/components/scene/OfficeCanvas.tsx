@@ -39,7 +39,6 @@ export function OfficeCanvas({ activeRoom, visibleAssets }: OfficeCanvasProps) {
   const [hoverPoint, setHoverPoint] = useState<Vec3 | null>(null);
 
   const selectedAssetId = useAssetStore((s) => s.selectedAssetId);
-  const hoveredAssetId = useAssetStore((s) => s.hoveredAssetId);
   const interactionMode = useAssetStore((s) => s.interactionMode);
   const pendingPlacement = useAssetStore((s) => s.pendingPlacement);
   const showAllLabels = useAssetStore((s) => s.showAllLabels);
@@ -87,6 +86,13 @@ export function OfficeCanvas({ activeRoom, visibleAssets }: OfficeCanvasProps) {
     [interactionMode, selectedAssetId, setPendingPlacement, updateAsset]
   );
 
+  const handleSelectPin = useCallback(
+    (id: string) => {
+      selectAsset(id, true);
+    },
+    [selectAsset]
+  );
+
   const presetKeys: CameraPresetKey[] =
     activeRoom.template === 'main_office'
       ? ['overview', 'top', 'wardrobe', 'window', 'pantry']
@@ -100,7 +106,8 @@ export function OfficeCanvas({ activeRoom, visibleAssets }: OfficeCanvasProps) {
     >
       <Canvas
         shadows
-        dpr={[1, 2]}
+        dpr={[1, 1.5]}
+        gl={{ antialias: true, powerPreference: 'high-performance' }}
         camera={{
           position: DEFAULT_CAMERA_VIEW.position,
           fov: 42,
@@ -123,7 +130,7 @@ export function OfficeCanvas({ activeRoom, visibleAssets }: OfficeCanvasProps) {
           intensity={1.15}
           color="#fffaf0"
           castShadow
-          shadow-mapSize={[2048, 2048]}
+          shadow-mapSize={[1024, 1024]}
           shadow-camera-near={1}
           shadow-camera-far={34}
           shadow-camera-left={-11}
@@ -134,10 +141,13 @@ export function OfficeCanvas({ activeRoom, visibleAssets }: OfficeCanvasProps) {
         />
         <directionalLight position={[-8, 9, -6]} intensity={0.42} color="#dbeafe" />
 
-        {/* Subtle grounded contact shadow beneath the architectural floor slab */}
+        {/* Baked once (frames={1}) so GPU never re-renders blurred shadow pass 60x/sec */}
         <ContactShadows
+          key={`contact-${activeRoom.id}-${activeRoom.template}`}
+          frames={1}
+          resolution={256}
           position={[0, -0.19, 0]}
-          opacity={0.32}
+          opacity={0.3}
           scale={24}
           blur={2.2}
           far={4}
@@ -163,13 +173,14 @@ export function OfficeCanvas({ activeRoom, visibleAssets }: OfficeCanvasProps) {
           return (
             <AssetModel3DMesh
               key={`mesh-${asset.id}`}
+              assetId={asset.id}
               model3d={asset.model3d}
               position={asset.position}
               isSelected={asset.id === selectedAssetId}
               xrayMode={xrayMode}
               interactive={!interactiveSurface}
-              onSelect={() => selectAsset(asset.id, true)}
-              onHover={(hovered) => setHoveredAsset(hovered ? asset.id : null)}
+              onSelect={handleSelectPin}
+              onHover={setHoveredAsset}
             />
           );
         })}
@@ -183,10 +194,9 @@ export function OfficeCanvas({ activeRoom, visibleAssets }: OfficeCanvasProps) {
                 overridePosition={xrayPositions.get(asset.id)}
                 xrayMode
                 isSelected={asset.id === selectedAssetId}
-                isHovered={asset.id === hoveredAssetId}
                 showAllLabels={showAllLabels}
                 interactive={!interactiveSurface}
-                onSelect={(id) => selectAsset(id, true)}
+                onSelect={handleSelectPin}
                 onHover={setHoveredAsset}
               />
             ))
@@ -196,9 +206,8 @@ export function OfficeCanvas({ activeRoom, visibleAssets }: OfficeCanvasProps) {
                   key={cluster.id}
                   cluster={cluster}
                   isSelected={cluster.items.some((i) => i.id === selectedAssetId)}
-                  isHovered={cluster.items.some((i) => i.id === hoveredAssetId)}
                   interactive={!interactiveSurface}
-                  onSelectCluster={(id) => selectAsset(id, true)}
+                  onSelectCluster={handleSelectPin}
                   onHoverCluster={setHoveredAsset}
                 />
               ) : (
@@ -206,10 +215,9 @@ export function OfficeCanvas({ activeRoom, visibleAssets }: OfficeCanvasProps) {
                   key={cluster.primaryAsset.id}
                   asset={cluster.primaryAsset}
                   isSelected={cluster.primaryAsset.id === selectedAssetId}
-                  isHovered={cluster.primaryAsset.id === hoveredAssetId}
                   showAllLabels={showAllLabels}
                   interactive={!interactiveSurface}
-                  onSelect={(id) => selectAsset(id, true)}
+                  onSelect={handleSelectPin}
                   onHover={setHoveredAsset}
                 />
               )

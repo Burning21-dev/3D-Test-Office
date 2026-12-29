@@ -67,12 +67,16 @@ export function AssetSidebar({
 
   const assetById = useMemo(() => new Map(allAssets.map((a) => [a.id, a])), [allAssets]);
 
-  const counts = allAssets.reduce(
-    (acc, item) => {
-      acc[item.status] += 1;
-      return acc;
-    },
-    { Active: 0, Maintenance: 0, Broken: 0 } as Record<AssetStatus, number>
+  const counts = useMemo(
+    () =>
+      allAssets.reduce(
+        (acc, item) => {
+          acc[item.status] += 1;
+          return acc;
+        },
+        { Active: 0, Maintenance: 0, Broken: 0 } as Record<AssetStatus, number>
+      ),
+    [allAssets]
   );
 
   const hasFilters =

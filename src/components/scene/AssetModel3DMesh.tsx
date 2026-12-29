@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { ThreeEvent } from '@react-three/fiber';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -10,13 +10,14 @@ import {
 import { applyXrayToObject } from '../../utils/xrayMaterial';
 
 interface AssetModel3DMeshProps {
+  assetId: string;
   model3d: AssetModel3D;
   position: [number, number, number];
   isSelected: boolean;
   xrayMode: boolean;
   interactive: boolean;
-  onSelect: () => void;
-  onHover: (hovered: boolean) => void;
+  onSelect: (id: string) => void;
+  onHover: (id: string | null) => void;
 }
 
 // Cache loaded GLB template scenes in memory so multiple instances of the same .glb load instantly
@@ -107,14 +108,22 @@ export function LoadedGlbAsset({
   onReady?: () => void;
 }) {
   const [sceneObj, setSceneObj] = useState<THREE.Group | null>(null);
+  const onReadyRef = useRef(onReady);
+
+  useEffect(() => {
+    onReadyRef.current = onReady;
+  }, [onReady]);
 
   useEffect(() => {
     let active = true;
+    let instance: THREE.Group | null = null;
+
     loadGlbScene(url, normalizeSize, fitTargetSize)
       .then((template) => {
         if (!active) return;
-        setSceneObj(cloneWithUniqueMaterials(template));
-        onReady?.();
+        instance = cloneWithUniqueMaterials(template);
+        setSceneObj(instance);
+        onReadyRef.current?.();
       })
       .catch(() => {
         if (active) setSceneObj(null);
@@ -122,12 +131,24 @@ export function LoadedGlbAsset({
 
     return () => {
       active = false;
+      if (instance) {
+        instance.traverse((obj) => {
+          if ((obj as THREE.Mesh).isMesh) {
+            const mat = (obj as THREE.Mesh).material;
+            if (Array.isArray(mat)) {
+              mat.forEach((m) => m.dispose());
+            } else if (mat) {
+              mat.dispose();
+            }
+          }
+        });
+      }
     };
-  }, [url, normalizeSize, fitTargetSize, onReady]);
+  }, [url, normalizeSize, fitTargetSize]);
 
   if (!sceneObj) {
     return (
-      <mesh position={[0, 0.25, 0]} castShadow>
+      <mesh position={[0, 0.25, 0]}>
         <boxGeometry args={[0.35, 0.5, 0.35]} />
         <meshStandardMaterial color="#94a3b8" wireframe />
       </mesh>
@@ -246,7 +267,8 @@ function ProceduralShapeFallback({ shape }: { shape: Builtin3DShape }) {
   }
 }
 
-export function AssetModel3DMesh({
+export const AssetModel3DMesh = memo(function AssetModel3DMesh({
+  assetId,
   model3d,
   position,
   isSelected,
@@ -257,6 +279,10 @@ export function AssetModel3DMesh({
 }: AssetModel3DMeshProps) {
   const rootRef = useRef<THREE.Group>(null);
   const [glbReadyTick, setGlbReadyTick] = useState(0);
+
+  const handleGlbReady = useCallback(() => {
+    setGlbReadyTick((v) => v + 1);
+  }, []);
 
   useEffect(() => {
     applyXrayToObject(rootRef.current, xrayMode);
@@ -271,20 +297,20 @@ export function AssetModel3DMesh({
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
     if (!interactive) return;
     e.stopPropagation();
-    onSelect();
+    onSelect(assetId);
   };
 
   const handlePointerOver = (e: ThreeEvent<PointerEvent>) => {
     if (!interactive) return;
     e.stopPropagation();
-    onHover(true);
+    onHover(assetId);
     document.body.style.cursor = 'pointer';
   };
 
   const handlePointerOut = (e: ThreeEvent<PointerEvent>) => {
     if (!interactive) return;
     e.stopPropagation();
-    onHover(false);
+    onHover(null);
     document.body.style.cursor = 'auto';
   };
 
@@ -303,13 +329,13 @@ export function AssetModel3DMesh({
         <LoadedGlbAsset
           url={model3d.glbDataUrl}
           normalizeSize
-          onReady={() => setGlbReadyTick((v) => v + 1)}
+          onReady={handleGlbReady}
         />
       ) : builtinGlbPath ? (
         <LoadedGlbAsset
           url={builtinGlbPath}
           normalizeSize={false}
-          onReady={() => setGlbReadyTick((v) => v + 1)}
+          onReady={handleGlbReady}
         />
       ) : (
         <ProceduralShapeFallback shape={model3d.shape} />
@@ -323,4 +349,4 @@ export function AssetModel3DMesh({
       )}
     </group>
   );
-}
+});
