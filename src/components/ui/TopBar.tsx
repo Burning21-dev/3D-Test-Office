@@ -1,8 +1,11 @@
 import { useRef, type ChangeEvent } from 'react';
 import {
   Building2,
+  Cuboid,
+  Database,
   Download,
   FileSpreadsheet,
+  Home,
   Layers,
   MapPinPlus,
   Menu,
@@ -14,10 +17,13 @@ import {
 } from 'lucide-react';
 import { useAssetStore } from '../../store/useAssetStore';
 import { exportAssetsToCsv, exportWorkspaceToJson } from '../../utils/assetIO';
-import type { AssetItem, RoomConfig } from '../../types/asset';
+import type { AppView, AssetCategory, AssetItem, RoomConfig } from '../../types/asset';
 
 interface TopBarProps {
+  activeView: AppView;
+  onNavigate: (view: AppView) => void;
   rooms: RoomConfig[];
+  categories: AssetCategory[];
   activeRoom: RoomConfig;
   activeRoomAssets: AssetItem[];
   allAssets: AssetItem[];
@@ -30,7 +36,10 @@ interface TopBarProps {
 }
 
 export function TopBar({
+  activeView,
+  onNavigate,
   rooms,
+  categories,
   activeRoom,
   activeRoomAssets,
   allAssets,
@@ -49,6 +58,7 @@ export function TopBar({
   const showToast = useAssetStore((s) => s.showToast);
 
   const isPlaceMode = interactionMode === 'place';
+  const isMapView = activeView === 'map';
 
   const countByRoom = allAssets.reduce<Record<string, number>>((acc, item) => {
     acc[item.roomId] = (acc[item.roomId] ?? 0) + 1;
@@ -56,9 +66,9 @@ export function TopBar({
   }, {});
 
   const handleExportJson = () => {
-    exportWorkspaceToJson(rooms, allAssets);
+    exportWorkspaceToJson(rooms, allAssets, categories);
     showToast(
-      `Cadangan penuh JSON (${rooms.length} ruangan, ${allAssets.length} aset) berhasil diunduh.`,
+      `Cadangan penuh JSON (${rooms.length} ruangan, ${allAssets.length} aset, ${categories.length} kategori) diunduh.`,
       'success'
     );
   };
@@ -82,116 +92,169 @@ export function TopBar({
   return (
     <header className="topbar">
       <div className="topbar__left">
-        <button
-          id="btn-mobile-sidebar"
-          type="button"
-          className="topbar__menu-btn"
-          onClick={onToggleMobileSidebar}
-          aria-label="Buka atau tutup daftar aset"
-        >
-          {mobileSidebarOpen ? <X size={18} /> : <Menu size={18} />}
-        </button>
+        {isMapView && (
+          <button
+            id="btn-mobile-sidebar"
+            type="button"
+            className="topbar__menu-btn"
+            onClick={onToggleMobileSidebar}
+            aria-label="Buka atau tutup daftar aset"
+          >
+            {mobileSidebarOpen ? <X size={18} /> : <Menu size={18} />}
+          </button>
+        )}
 
-        <div className="topbar__brand">
+        <button
+          type="button"
+          className="topbar__brand topbar__brand-btn"
+          onClick={() => onNavigate('landing')}
+          title="Kembali ke Beranda"
+        >
           <div className="topbar__logo" aria-hidden="true">
-            <Building2 size={18} />
+            <Building2 size={17} />
           </div>
           <div className="topbar__titles">
             <h1 className="topbar__title">Peta Aset Kantor 3D</h1>
             <span className="topbar__subtitle">
-              {rooms.length} Ruangan · {allAssets.length} Total Aset
+              {rooms.length} Ruangan · {allAssets.length} Aset · {categories.length} Kategori
             </span>
           </div>
-        </div>
+        </button>
 
-        <div className="topbar__divider topbar__hide-xs" />
-
-        {/* Multi-Room Switcher & Controls */}
-        <div className="room-switcher" aria-label="Pilih ruangan aktif">
-          <Layers size={14} className="room-switcher__icon" />
-          <select
-            id="select-active-room"
-            className="room-switcher__select"
-            value={activeRoom.id}
-            onChange={(e) => setActiveRoom(e.target.value)}
-            aria-label="Ruangan aktif"
-          >
-            {rooms.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name}
-                {r.floorLabel ? ` (${r.floorLabel})` : ''} · {countByRoom[r.id] ?? 0}
-              </option>
-            ))}
-          </select>
-
+        {/* Primary View Switcher */}
+        <nav className="view-nav" aria-label="Navigasi tampilan aplikasi">
           <button
-            id="btn-edit-room"
+            id="nav-view-landing"
             type="button"
-            className="room-switcher__btn"
-            onClick={onOpenEditRoom}
-            title="Edit nama, ukuran, atau model ruangan aktif"
-            aria-label="Pengaturan ruangan aktif"
+            className={`view-nav__btn ${activeView === 'landing' ? 'is-active' : ''}`}
+            onClick={() => onNavigate('landing')}
           >
-            <Settings2 size={14} />
+            <Home size={13} />
+            <span className="btn__label-hide-sm">Beranda</span>
           </button>
-
           <button
-            id="btn-add-room"
+            id="nav-view-map"
             type="button"
-            className="room-switcher__add"
+            className={`view-nav__btn ${activeView === 'map' ? 'is-active' : ''}`}
+            onClick={() => onNavigate('map')}
+          >
+            <Cuboid size={13} />
+            <span>Peta 3D</span>
+          </button>
+          <button
+            id="nav-view-master"
+            type="button"
+            className={`view-nav__btn ${activeView === 'master' ? 'is-active' : ''}`}
+            onClick={() => onNavigate('master')}
+          >
+            <Database size={13} />
+            <span>Master Data</span>
+          </button>
+        </nav>
+
+        {/* Multi-Room Switcher (shown in Peta 3D) */}
+        {isMapView && (
+          <div className="room-switcher" aria-label="Pilih ruangan aktif">
+            <Layers size={14} className="room-switcher__icon" />
+            <select
+              id="select-active-room"
+              className="room-switcher__select"
+              value={activeRoom.id}
+              onChange={(e) => setActiveRoom(e.target.value)}
+              aria-label="Ruangan aktif"
+            >
+              {rooms.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                  {r.floorLabel ? ` (${r.floorLabel})` : ''} · {countByRoom[r.id] ?? 0}
+                </option>
+              ))}
+            </select>
+
+            <button
+              id="btn-edit-room"
+              type="button"
+              className="room-switcher__btn"
+              onClick={onOpenEditRoom}
+              title="Edit nama, ukuran, atau model ruangan aktif"
+              aria-label="Pengaturan ruangan aktif"
+            >
+              <Settings2 size={14} />
+            </button>
+
+            <button
+              id="btn-add-room"
+              type="button"
+              className="room-switcher__add"
+              onClick={onOpenCreateRoom}
+              title="Tambah ruangan baru"
+            >
+              <Plus size={14} />
+              <span className="btn__label-hide-lg">Ruangan</span>
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="topbar__actions">
+        {isMapView ? (
+          <>
+            <button
+              id="btn-toggle-place-mode"
+              type="button"
+              className={`btn ${isPlaceMode ? 'btn--active-mode' : 'btn--primary'}`}
+              onClick={togglePlaceMode}
+            >
+              {isPlaceMode ? <X size={15} /> : <MapPinPlus size={15} />}
+              <span>{isPlaceMode ? 'Selesai Pin' : 'Tambah Pin'}</span>
+            </button>
+
+            <div className="topbar__divider" />
+
+            <button
+              id="btn-import-file"
+              type="button"
+              className="btn"
+              onClick={() => fileInputRef.current?.click()}
+              title="Upload file Excel (.xlsx), CSV, atau Backup JSON untuk ruangan ini atau ruangan baru"
+            >
+              <Upload size={14} />
+              <span className="btn__label-hide-md">Impor Excel</span>
+            </button>
+
+            <button
+              id="btn-export-csv"
+              type="button"
+              className="btn"
+              onClick={handleExportCsv}
+              title={`Unduh CSV inventaris ruangan "${activeRoom.name}"`}
+            >
+              <FileSpreadsheet size={14} />
+              <span className="btn__label-hide-lg">CSV</span>
+            </button>
+          </>
+        ) : (
+          <button
+            id="btn-add-room-from-master"
+            type="button"
+            className="btn"
             onClick={onOpenCreateRoom}
             title="Tambah ruangan baru"
           >
             <Plus size={14} />
-            <span className="btn__label-hide-md">Ruangan</span>
+            <span className="btn__label-hide-sm">Tambah Ruangan</span>
           </button>
-        </div>
-      </div>
-
-      <div className="topbar__actions">
-        <button
-          id="btn-toggle-place-mode"
-          type="button"
-          className={`btn ${isPlaceMode ? 'btn--active-mode' : 'btn--primary'}`}
-          onClick={togglePlaceMode}
-        >
-          {isPlaceMode ? <X size={15} /> : <MapPinPlus size={15} />}
-          <span>{isPlaceMode ? 'Selesai Pin' : 'Tambah Pin'}</span>
-        </button>
-
-        <div className="topbar__divider" />
-
-        <button
-          id="btn-import-file"
-          type="button"
-          className="btn"
-          onClick={() => fileInputRef.current?.click()}
-          title="Upload file Excel (.xlsx), CSV, atau Backup JSON untuk ruangan ini atau ruangan baru"
-        >
-          <Upload size={14} />
-          <span className="btn__label-hide-sm">Impor Excel / CSV</span>
-        </button>
-
-        <button
-          id="btn-export-csv"
-          type="button"
-          className="btn"
-          onClick={handleExportCsv}
-          title={`Unduh CSV inventaris ruangan "${activeRoom.name}"`}
-        >
-          <FileSpreadsheet size={14} />
-          <span className="btn__label-hide-md">CSV</span>
-        </button>
+        )}
 
         <button
           id="btn-export-json"
           type="button"
           className="btn"
           onClick={handleExportJson}
-          title="Unduh cadangan penuh JSON (semua ruangan & koordinat 3D)"
+          title="Unduh cadangan penuh JSON (semua ruangan, kategori & koordinat 3D)"
         >
           <Download size={14} />
-          <span className="btn__label-hide-md">JSON</span>
+          <span className="btn__label-hide-lg">JSON</span>
         </button>
 
         <input

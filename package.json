@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "sync-inventory": "node scripts/import-inventory.mjs"
+    "sync-inventory": "node scripts/import-inventory.mjs",
+    "generate-glbs": "node scripts/generate-asset-glbs.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

@@ -3,10 +3,13 @@ import { persist } from 'zustand/middleware';
 import initialAssetsData from '../data/assets.json';
 import {
   CAMERA_PRESETS,
+  DEFAULT_CATEGORIES,
   DEFAULT_MAIN_ROOM,
   getRoomDefaultCamera,
+  type AssetCategory,
   type AssetItem,
   type AssetStatus,
+  type Builtin3DShape,
   type CameraGoal,
   type CameraPresetKey,
   type InteractionMode,
@@ -32,6 +35,7 @@ export interface ToastMessage {
 interface AssetStoreState {
   rooms: RoomConfig[];
   activeRoomId: string;
+  categories: AssetCategory[];
   assets: AssetItem[];
   selectedAssetId: string | null;
   hoveredAssetId: string | null;
@@ -43,6 +47,7 @@ interface AssetStoreState {
   pendingPlacement: Vec3 | null;
   pendingParentAssetId: string | null;
   pendingDefaultPlacement: StoragePlacement;
+  pendingDefaultShape: Builtin3DShape;
   showAllLabels: boolean;
   xrayMode: boolean;
   cameraGoal: CameraGoal | null;
@@ -59,6 +64,15 @@ interface AssetStoreState {
   updateRoom: (roomId: string, patch: Partial<Omit<RoomConfig, 'id'>>) => void;
   deleteRoom: (roomId: string) => void;
 
+  // Master Category CRUD
+  addCategory: (input: Omit<AssetCategory, 'id'>) => AssetCategory;
+  updateCategory: (id: string, patch: Partial<Omit<AssetCategory, 'id'>>) => void;
+  deleteCategory: (id: string) => void;
+  importCategories: (
+    incoming: Array<Omit<AssetCategory, 'id'>>,
+    mode: 'merge' | 'replace'
+  ) => void;
+
   // Selection & camera
   selectAsset: (id: string | null, focusCamera?: boolean) => void;
   focusOnPosition: (pos: Vec3) => void;
@@ -73,6 +87,7 @@ interface AssetStoreState {
   setStatusFilter: (status: AssetStatus | 'ALL') => void;
   setPlacementFilter: (placement: StoragePlacement | 'ALL') => void;
   togglePlaceMode: () => void;
+  startPlaceWithModel: (shape: Builtin3DShape) => void;
   startRepositionMode: () => void;
   startAddInsideAsset: (parentAssetId: string, defaultPlacement?: StoragePlacement) => void;
   cancelInteractionMode: () => void;
@@ -91,7 +106,11 @@ interface AssetStoreState {
     incoming: AssetItem[],
     mode: 'replace' | 'append'
   ) => void;
-  restoreWorkspaceBackup: (rooms: RoomConfig[], assets: AssetItem[]) => void;
+  restoreWorkspaceBackup: (
+    rooms: RoomConfig[],
+    assets: AssetItem[],
+    categories?: AssetCategory[]
+  ) => void;
   resetToDefaultAssets: () => void;
 
   // View settings & toast
@@ -132,6 +151,45 @@ function generateUniqueRoomId(existing: RoomConfig[], name: string): string {
   let n = 2;
   while (used.has(`${base}-${n}`)) n += 1;
   return `${base}-${n}`;
+}
+
+function generateUniqueCategoryId(existing: AssetCategory[], name: string): string {
+  const slug = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 20);
+  const base = `cat-${slug || 'baru'}`;
+  const used = new Set(existing.map((c) => c.id));
+  if (!used.has(base)) return base;
+  let n = 2;
+  while (used.has(`${base}-${n}`)) n += 1;
+  return `${base}-${n}`;
+}
+
+function mergeCategoryNames(
+  existing: AssetCategory[],
+  incomingAssets: AssetItem[]
+): AssetCategory[] {
+  const next = [...existing];
+  const existingNames = new Set(next.map((c) => c.name.toLowerCase()));
+  for (const item of incomingAssets) {
+    const catName = item.category?.trim();
+    if (!catName || existingNames.has(catName.toLowerCase())) continue;
+    existingNames.add(catName.toLowerCase());
+    next.push({
+      id: generateUniqueCategoryId(next, catName),
+      name: catName,
+      codePrefix:
+        catName
+          .replace(/[^a-zA-Z]/g, '')
+          .slice(0, 3)
+          .toUpperCase() || 'AST',
+      defaultShape: 'none',
+      description: 'Kategori otomatis dari impor data aset.',
+    });
+  }
+  return next;
 }
 
 function makeUniqueAssetsForRoom(
@@ -176,13 +234,14 @@ function generateNextAssetId(existing: AssetItem[]): string {
   return `asset-${String(n).padStart(3, '0')}`;
 }
 
-export function generateNextAssetCode(existingInRoom: AssetItem[]): string {
+export function generateNextAssetCode(existingInRoom: AssetItem[], prefix = 'AST'): string {
+  const cleanPrefix = prefix.replace(/[^a-zA-Z0-9]/g, '').toUpperCase() || 'AST';
   const existingCodes = new Set(existingInRoom.map((a) => a.code.toUpperCase()));
   let n = existingInRoom.length + 1;
-  while (existingCodes.has(`AST-${String(n).padStart(3, '0')}`)) {
+  while (existingCodes.has(`${cleanPrefix}-${String(n).padStart(3, '0')}`)) {
     n += 1;
   }
-  return `AST-${String(n).padStart(3, '0')}`;
+  return `${cleanPrefix}-${String(n).padStart(3, '0')}`;
 }
 
 export const useAssetStore = create<AssetStoreState>()(
@@ -190,6 +249,7 @@ export const useAssetStore = create<AssetStoreState>()(
     (set, get) => ({
       rooms: [DEFAULT_MAIN_ROOM],
       activeRoomId: DEFAULT_MAIN_ROOM.id,
+      categories: DEFAULT_CATEGORIES,
       assets: DEFAULT_ASSETS,
       selectedAssetId: null,
       hoveredAssetId: null,
@@ -201,6 +261,7 @@ export const useAssetStore = create<AssetStoreState>()(
       pendingPlacement: null,
       pendingParentAssetId: null,
       pendingDefaultPlacement: 'surface',
+      pendingDefaultShape: 'none',
       showAllLabels: false,
       xrayMode: false,
       cameraGoal: null,
@@ -220,6 +281,7 @@ export const useAssetStore = create<AssetStoreState>()(
           pendingPlacement: null,
           pendingParentAssetId: null,
           pendingDefaultPlacement: 'surface',
+          pendingDefaultShape: 'none',
           searchQuery: '',
           categoryFilter: 'ALL',
           statusFilter: 'ALL',
@@ -255,10 +317,16 @@ export const useAssetStore = create<AssetStoreState>()(
           addedAssets = makeUniqueAssetsForRoom(state.assets, positioned, newRoom.id);
         }
 
+        const nextCategories =
+          addedAssets.length > 0
+            ? mergeCategoryNames(state.categories, addedAssets)
+            : state.categories;
+
         const cam = getRoomDefaultCamera(newRoom);
         set({
           rooms: [...state.rooms, newRoom],
           activeRoomId: newRoom.id,
+          categories: nextCategories,
           assets: [...addedAssets, ...state.assets],
           selectedAssetId: null,
           hoveredAssetId: null,
@@ -266,6 +334,7 @@ export const useAssetStore = create<AssetStoreState>()(
           pendingPlacement: null,
           pendingParentAssetId: null,
           pendingDefaultPlacement: 'surface',
+          pendingDefaultShape: 'none',
           searchQuery: '',
           categoryFilter: 'ALL',
           statusFilter: 'ALL',
@@ -359,6 +428,160 @@ export const useAssetStore = create<AssetStoreState>()(
         });
       },
 
+      addCategory: (input) => {
+        const state = get();
+        const trimmedName = input.name.trim();
+        const existing = state.categories.find(
+          (c) => c.name.toLowerCase() === trimmedName.toLowerCase()
+        );
+        if (existing) {
+          set({
+            toast: {
+              id: ++toastCounter,
+              message: `Kategori "${trimmedName}" sudah ada.`,
+              tone: 'error',
+            },
+          });
+          return existing;
+        }
+
+        const created: AssetCategory = {
+          id: generateUniqueCategoryId(state.categories, trimmedName),
+          name: trimmedName,
+          codePrefix: (input.codePrefix || 'AST').trim().toUpperCase(),
+          defaultShape: input.defaultShape ?? 'none',
+          description: input.description.trim(),
+        };
+
+        set({
+          categories: [...state.categories, created],
+          toast: {
+            id: ++toastCounter,
+            message: `Kategori "${created.name}" berhasil ditambahkan.`,
+            tone: 'success',
+          },
+        });
+        return created;
+      },
+
+      updateCategory: (id, patch) => {
+        const state = get();
+        const target = state.categories.find((c) => c.id === id);
+        if (!target) return;
+
+        const nextName = patch.name !== undefined ? patch.name.trim() : target.name;
+        const renamed = nextName && nextName !== target.name;
+
+        set({
+          categories: state.categories.map((c) =>
+            c.id === id
+              ? {
+                  ...c,
+                  ...patch,
+                  name: nextName || c.name,
+                  codePrefix:
+                    patch.codePrefix !== undefined
+                      ? patch.codePrefix.trim().toUpperCase() || c.codePrefix
+                      : c.codePrefix,
+                  description:
+                    patch.description !== undefined ? patch.description.trim() : c.description,
+                }
+              : c
+          ),
+          // Cascade renamed category to all existing assets seamlessly
+          assets: renamed
+            ? state.assets.map((a) => (a.category === target.name ? { ...a, category: nextName } : a))
+            : state.assets,
+          categoryFilter:
+            renamed && state.categoryFilter === target.name ? nextName : state.categoryFilter,
+          toast: {
+            id: ++toastCounter,
+            message: `Kategori "${nextName || target.name}" berhasil diperbarui.`,
+            tone: 'success',
+          },
+        });
+      },
+
+      deleteCategory: (id) => {
+        const state = get();
+        const target = state.categories.find((c) => c.id === id);
+        if (!target) return;
+
+        if (state.categories.length <= 1) {
+          set({
+            toast: {
+              id: ++toastCounter,
+              message: 'Minimal harus ada satu kategori tersisa.',
+              tone: 'error',
+            },
+          });
+          return;
+        }
+
+        const remaining = state.categories.filter((c) => c.id !== id);
+        const fallbackName = remaining[0]?.name ?? 'Umum';
+
+        set({
+          categories: remaining,
+          assets: state.assets.map((a) =>
+            a.category === target.name ? { ...a, category: fallbackName } : a
+          ),
+          categoryFilter: state.categoryFilter === target.name ? 'ALL' : state.categoryFilter,
+          toast: {
+            id: ++toastCounter,
+            message: `Kategori "${target.name}" telah dihapus.`,
+            tone: 'info',
+          },
+        });
+      },
+
+      importCategories: (incoming, mode) => {
+        const state = get();
+        const baseList = mode === 'replace' ? [] : [...state.categories];
+        const byLower = new Map(baseList.map((c) => [c.name.toLowerCase(), c]));
+
+        let addedCount = 0;
+        let updatedCount = 0;
+
+        for (const item of incoming) {
+          const key = item.name.trim().toLowerCase();
+          if (!key) continue;
+          const existing = byLower.get(key);
+          if (existing) {
+            existing.codePrefix = item.codePrefix || existing.codePrefix;
+            existing.defaultShape =
+              item.defaultShape !== 'none' ? item.defaultShape : existing.defaultShape;
+            if (item.description) existing.description = item.description;
+            updatedCount += 1;
+          } else {
+            const created: AssetCategory = {
+              id: generateUniqueCategoryId(baseList, item.name),
+              name: item.name.trim(),
+              codePrefix: item.codePrefix || 'AST',
+              defaultShape: item.defaultShape ?? 'none',
+              description: item.description ?? '',
+            };
+            baseList.push(created);
+            byLower.set(key, created);
+            addedCount += 1;
+          }
+        }
+
+        if (baseList.length === 0) return;
+
+        set({
+          categories: baseList,
+          toast: {
+            id: ++toastCounter,
+            message:
+              mode === 'replace'
+                ? `Master kategori diganti (${baseList.length} kategori).`
+                : `Impor kategori selesai (+${addedCount} baru, ${updatedCount} diperbarui).`,
+            tone: 'success',
+          },
+        });
+      },
+
       selectAsset: (id, focusCamera = true) => {
         if (!id) {
           set({
@@ -367,6 +590,7 @@ export const useAssetStore = create<AssetStoreState>()(
             pendingPlacement: null,
             pendingParentAssetId: null,
             pendingDefaultPlacement: 'surface',
+            pendingDefaultShape: 'none',
           });
           return;
         }
@@ -384,6 +608,7 @@ export const useAssetStore = create<AssetStoreState>()(
           pendingPlacement: null,
           pendingParentAssetId: null,
           pendingDefaultPlacement: 'surface',
+          pendingDefaultShape: 'none',
           cameraGoal: nextGoal,
         });
       },
@@ -440,7 +665,11 @@ export const useAssetStore = create<AssetStoreState>()(
           if (preset === 'window') {
             set({
               cameraGoal: {
-                position: [Number((-span * 0.45).toFixed(2)), 3.6, Number((span * 0.45).toFixed(2))],
+                position: [
+                  Number((-span * 0.45).toFixed(2)),
+                  3.6,
+                  Number((span * 0.45).toFixed(2)),
+                ],
                 target: [activeRoom.width * 0.3, 1.0, 0],
                 requestId: ++cameraRequestCounter,
               },
@@ -479,6 +708,7 @@ export const useAssetStore = create<AssetStoreState>()(
             pendingPlacement: null,
             pendingParentAssetId: null,
             pendingDefaultPlacement: 'surface',
+            pendingDefaultShape: 'none',
           });
         } else {
           set({
@@ -487,8 +717,20 @@ export const useAssetStore = create<AssetStoreState>()(
             pendingPlacement: null,
             pendingParentAssetId: null,
             pendingDefaultPlacement: 'surface',
+            pendingDefaultShape: 'none',
           });
         }
+      },
+
+      startPlaceWithModel: (shape) => {
+        set({
+          interactionMode: 'place',
+          selectedAssetId: null,
+          pendingPlacement: null,
+          pendingParentAssetId: null,
+          pendingDefaultPlacement: 'surface',
+          pendingDefaultShape: shape,
+        });
       },
 
       startRepositionMode: () => {
@@ -513,6 +755,7 @@ export const useAssetStore = create<AssetStoreState>()(
           pendingPlacement: [...parent.position],
           pendingParentAssetId: parent.id,
           pendingDefaultPlacement: inferredPlacement,
+          pendingDefaultShape: 'none',
         });
       },
 
@@ -522,6 +765,7 @@ export const useAssetStore = create<AssetStoreState>()(
           pendingPlacement: null,
           pendingParentAssetId: null,
           pendingDefaultPlacement: 'surface',
+          pendingDefaultShape: 'none',
         });
       },
 
@@ -537,13 +781,16 @@ export const useAssetStore = create<AssetStoreState>()(
           roomId: targetRoomId,
           id: generateNextAssetId(state.assets),
         };
+        const nextCategories = mergeCategoryNames(state.categories, [newAsset]);
         set({
+          categories: nextCategories,
           assets: [newAsset, ...state.assets],
           selectedAssetId: newAsset.id,
           interactionMode: 'view',
           pendingPlacement: null,
           pendingParentAssetId: null,
           pendingDefaultPlacement: 'surface',
+          pendingDefaultShape: 'none',
           cameraGoal: {
             ...computeFocusCameraForPosition(newAsset.position),
             requestId: ++cameraRequestCounter,
@@ -558,32 +805,42 @@ export const useAssetStore = create<AssetStoreState>()(
       },
 
       updateAsset: (id, patch, options) => {
-        set((state) => ({
-          assets: state.assets.map((asset) => {
+        set((state) => {
+          const updatedAssets = state.assets.map((asset) => {
             if (asset.id === id) {
               return { ...asset, ...patch };
             }
-            // Keep child assets synced if their container moved or switched rooms
             if (asset.parentAssetId === id && (patch.position || patch.roomId)) {
               return {
                 ...asset,
-                ...(patch.position ? { position: [...patch.position] } : {}),
+                ...(patch.position ? { position: [...patch.position] as Vec3 } : {}),
                 ...(patch.roomId ? { roomId: patch.roomId } : {}),
               };
             }
             return asset;
-          }),
-          interactionMode: state.interactionMode === 'reposition' ? 'view' : state.interactionMode,
-          ...(options?.silent
-            ? {}
-            : {
-                toast: {
-                  id: ++toastCounter,
-                  message: 'Perubahan aset berhasil disimpan.',
-                  tone: 'success',
-                },
-              }),
-        }));
+          });
+
+          const nextCategories = patch.category
+            ? mergeCategoryNames(state.categories, [
+                { ...(state.assets[0] ?? DEFAULT_ASSETS[0]), category: patch.category },
+              ])
+            : state.categories;
+
+          return {
+            categories: nextCategories,
+            assets: updatedAssets,
+            interactionMode: state.interactionMode === 'reposition' ? 'view' : state.interactionMode,
+            ...(options?.silent
+              ? {}
+              : {
+                  toast: {
+                    id: ++toastCounter,
+                    message: 'Perubahan aset berhasil disimpan.',
+                    tone: 'success',
+                  },
+                }),
+          };
+        });
       },
 
       deleteAsset: (id) => {
@@ -611,15 +868,18 @@ export const useAssetStore = create<AssetStoreState>()(
             : state.assets;
 
         const prepared = makeUniqueAssetsForRoom(retainedAssets, incoming, roomId);
+        const nextCategories = mergeCategoryNames(state.categories, prepared);
         const cam = getRoomDefaultCamera(room);
 
         set({
           activeRoomId: room.id,
+          categories: nextCategories,
           assets: [...prepared, ...retainedAssets],
           selectedAssetId: null,
           interactionMode: 'view',
           pendingPlacement: null,
           pendingParentAssetId: null,
+          pendingDefaultShape: 'none',
           searchQuery: '',
           categoryFilter: 'ALL',
           statusFilter: 'ALL',
@@ -640,18 +900,24 @@ export const useAssetStore = create<AssetStoreState>()(
         });
       },
 
-      restoreWorkspaceBackup: (rooms, assets) => {
+      restoreWorkspaceBackup: (rooms, assets, categories) => {
         const validRooms = rooms.length > 0 ? rooms : [DEFAULT_MAIN_ROOM];
         const firstRoom = validRooms[0];
+        const nextCategories = mergeCategoryNames(
+          categories && categories.length > 0 ? categories : DEFAULT_CATEGORIES,
+          assets
+        );
         const cam = getRoomDefaultCamera(firstRoom);
         set({
           rooms: validRooms,
           activeRoomId: firstRoom.id,
+          categories: nextCategories,
           assets,
           selectedAssetId: null,
           interactionMode: 'view',
           pendingPlacement: null,
           pendingParentAssetId: null,
+          pendingDefaultShape: 'none',
           searchQuery: '',
           categoryFilter: 'ALL',
           statusFilter: 'ALL',
@@ -674,11 +940,13 @@ export const useAssetStore = create<AssetStoreState>()(
         set({
           rooms: [DEFAULT_MAIN_ROOM],
           activeRoomId: DEFAULT_MAIN_ROOM.id,
+          categories: DEFAULT_CATEGORIES,
           assets: DEFAULT_ASSETS,
           selectedAssetId: null,
           interactionMode: 'view',
           pendingPlacement: null,
           pendingParentAssetId: null,
+          pendingDefaultShape: 'none',
           searchQuery: '',
           categoryFilter: 'ALL',
           statusFilter: 'ALL',
@@ -691,7 +959,7 @@ export const useAssetStore = create<AssetStoreState>()(
           },
           toast: {
             id: ++toastCounter,
-            message: 'Seluruh ruangan dan aset dikembalikan ke data awal.',
+            message: 'Seluruh ruangan, kategori, dan aset dikembalikan ke data awal.',
             tone: 'info',
           },
         });
@@ -712,11 +980,12 @@ export const useAssetStore = create<AssetStoreState>()(
     }),
     {
       name: 'office-asset-map-storage-v1',
-      version: 2,
+      version: 3,
       migrate: (persistedState: unknown) => {
         const state = (persistedState ?? {}) as Partial<{
           rooms: RoomConfig[];
           activeRoomId: string;
+          categories: AssetCategory[];
           assets: Array<Partial<AssetItem> & { id: string }>;
           showAllLabels: boolean;
         }>;
@@ -735,10 +1004,15 @@ export const useAssetStore = create<AssetStoreState>()(
               roomId: a.roomId || fallbackRoomId,
             }))
           : DEFAULT_ASSETS;
+        const categories =
+          Array.isArray(state.categories) && state.categories.length > 0
+            ? mergeCategoryNames(state.categories, assets)
+            : mergeCategoryNames(DEFAULT_CATEGORIES, assets);
 
         return {
           rooms,
           activeRoomId,
+          categories,
           assets,
           showAllLabels: Boolean(state.showAllLabels),
         };
@@ -746,6 +1020,7 @@ export const useAssetStore = create<AssetStoreState>()(
       partialize: (state) => ({
         rooms: state.rooms,
         activeRoomId: state.activeRoomId,
+        categories: state.categories,
         assets: state.assets,
         showAllLabels: state.showAllLabels,
       }),

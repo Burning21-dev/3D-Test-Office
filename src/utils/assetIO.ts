@@ -1,8 +1,10 @@
 import * as XLSX from 'xlsx';
 import {
   DEFAULT_MAIN_ROOM,
+  type AssetCategory,
   type AssetItem,
   type AssetStatus,
+  type Builtin3DShape,
   type RoomConfig,
   type RoomTemplate,
   type Vec3,
@@ -370,11 +372,16 @@ function triggerDownload(blob: Blob, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function exportWorkspaceToJson(rooms: RoomConfig[], assets: AssetItem[]): void {
+export function exportWorkspaceToJson(
+  rooms: RoomConfig[],
+  assets: AssetItem[],
+  categories?: AssetCategory[]
+): void {
   const payload = {
-    version: 2,
+    version: 3,
     exportedAt: new Date().toISOString(),
     rooms,
+    ...(categories ? { categories } : {}),
     assets,
   };
   const jsonText = JSON.stringify(payload, null, 2);
@@ -388,6 +395,115 @@ function escapeCsvCell(value: unknown): string {
     return `"${str.replace(/"/g, '""')}"`;
   }
   return str;
+}
+
+export function exportCategoriesToCsv(categories: AssetCategory[]): void {
+  const headers = ['id', 'name', 'code_prefix', 'default_shape', 'description'];
+  const lines = [headers.join(',')];
+  for (const cat of categories) {
+    lines.push(
+      [cat.id, cat.name, cat.codePrefix, cat.defaultShape, cat.description]
+        .map(escapeCsvCell)
+        .join(',')
+    );
+  }
+  const csvContent = `\uFEFF${lines.join('\r\n')}`;
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
+  triggerDownload(blob, `master-kategori-aset-${getDateStamp()}.csv`);
+}
+
+function normalizeShapeFromSheet(raw: unknown): Builtin3DShape {
+  const v = String(raw ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, '_');
+  if (!v) return 'none';
+  if (v.includes('printer')) return 'printer';
+  if (v.includes('meja') || v === 'desk') return 'desk';
+  if (v.includes('kursi') || v === 'chair') return 'chair';
+  if (v.includes('ketik') || v.includes('typewriter')) return 'mesin_ketik';
+  if (v.includes('hardisk') || v.includes('hdd') || v.includes('disk')) return 'hardisk_eksternal';
+  if (v.includes('kamera') || v.includes('camera')) return 'kamera';
+  if (v === 'ups' || v.includes('ups')) return 'ups';
+  if (v === 'cpu' || v.includes('tower')) return 'cpu';
+  if (v.includes('monitor') || v.includes('layar')) return 'monitor';
+  if (v.includes('laptop')) return 'laptop';
+  if (v.includes('lemari') || v.includes('cabinet')) return 'cabinet';
+  if (v.includes('kulkas') || v.includes('fridge')) return 'fridge';
+  if (v.includes('dispenser')) return 'dispenser';
+  if (v === 'ac' || v.includes('ac_')) return 'ac';
+  return 'none';
+}
+
+export async function parseCategoryImportFile(
+  file: File
+): Promise<Array<Omit<AssetCategory, 'id'>>> {
+  const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+  let rawRows: Record<string, unknown>[] = [];
+
+  if (ext === 'json') {
+    const parsed: unknown = JSON.parse(await file.text());
+    const arr = Array.isArray(parsed)
+      ? parsed
+      : typeof parsed === 'object' &&
+          parsed !== null &&
+          'categories' in parsed &&
+          Array.isArray((parsed as { categories: unknown }).categories)
+        ? (parsed as { categories: unknown[] }).categories
+        : null;
+    if (!arr) throw new Error('File JSON kategori harus berupa array daftar kategori.');
+    rawRows = arr.filter(
+      (r): r is Record<string, unknown> => typeof r === 'object' && r !== null
+    );
+  } else if (ext === 'xlsx' || ext === 'xls' || ext === 'csv') {
+    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+    const first = wb.SheetNames[0];
+    if (!first) throw new Error('Spreadsheet tidak memiliki lembar kerja.');
+    rawRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[first], { defval: '' });
+  } else {
+    throw new Error('Gunakan file .xlsx, .xls, .csv, atau .json untuk master kategori.');
+  }
+
+  const results: Array<Omit<AssetCategory, 'id'>> = [];
+  const seenNames = new Set<string>();
+
+  for (const raw of rawRows) {
+    const norm: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(raw)) {
+      norm[normalizeHeader(k)] = v;
+    }
+    const nameVal =
+      norm.name ?? norm.nama ?? norm.nama_kategori ?? norm.kategori ?? norm.category ?? norm.jenis;
+    const name = String(nameVal ?? '').trim();
+    if (!name || seenNames.has(name.toLowerCase())) continue;
+    seenNames.add(name.toLowerCase());
+
+    const prefixVal =
+      norm.code_prefix ?? norm.codeprefix ?? norm.prefix ?? norm.kode ?? norm.kode_prefix;
+    const rawPrefix = String(prefixVal ?? '').trim().toUpperCase();
+    const codePrefix =
+      rawPrefix ||
+      name
+        .replace(/[^a-zA-Z]/g, '')
+        .slice(0, 3)
+        .toUpperCase() ||
+      'AST';
+
+    const shapeVal = norm.default_shape ?? norm.defaultshape ?? norm.model_3d ?? norm.model ?? norm.glb;
+    const descVal = norm.description ?? norm.deskripsi ?? norm.keterangan ?? norm.catatan;
+
+    results.push({
+      name,
+      codePrefix,
+      defaultShape: normalizeShapeFromSheet(shapeVal),
+      description: String(descVal ?? '').trim(),
+    });
+  }
+
+  if (results.length === 0) {
+    throw new Error('Tidak ditemukan baris kategori valid (pastikan ada kolom "name" atau "kategori").');
+  }
+  return results;
 }
 
 export function exportAssetsToCsv(assets: AssetItem[], roomName?: string): void {
@@ -439,6 +555,7 @@ export function exportAssetsToCsv(assets: AssetItem[], roomName?: string): void 
 export interface ParsedImportPayload {
   kind: 'workspace_backup' | 'room_sheet';
   rooms?: RoomConfig[];
+  categories?: AssetCategory[];
   assets: AssetItem[];
   suggestedRoomName: string;
 }
@@ -517,9 +634,26 @@ export async function parseImportFile(
         validRoomIds.has(a.roomId) ? a : { ...a, roomId: rooms[0].id }
       );
 
+      let categories: AssetCategory[] | undefined;
+      if (
+        'categories' in parsed &&
+        Array.isArray((parsed as { categories: unknown }).categories)
+      ) {
+        categories = (parsed as { categories: unknown[] }).categories
+          .filter((c): c is Record<string, unknown> => typeof c === 'object' && c !== null)
+          .map((c, idx) => ({
+            id: typeof c.id === 'string' && c.id ? c.id : `cat-${idx + 1}`,
+            name: typeof c.name === 'string' && c.name ? c.name : `Kategori ${idx + 1}`,
+            codePrefix: typeof c.codePrefix === 'string' && c.codePrefix ? c.codePrefix : 'AST',
+            defaultShape: normalizeShapeFromSheet(c.defaultShape),
+            description: typeof c.description === 'string' ? c.description : '',
+          }));
+      }
+
       return {
         kind: 'workspace_backup',
         rooms,
+        ...(categories && categories.length > 0 ? { categories } : {}),
         assets: fixedAssets,
         suggestedRoomName,
       };

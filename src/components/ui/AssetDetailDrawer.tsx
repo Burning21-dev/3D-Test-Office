@@ -84,12 +84,14 @@ function newAssetDraft(
   suggestedCode: string,
   roomId: string,
   defaultPlacement: StoragePlacement,
-  defaultParentId: string | null
+  defaultParentId: string | null,
+  defaultShape: Builtin3DShape
 ): FormDraft {
+  const opt = MODEL_3D_OPTIONS.find((m) => m.shape === defaultShape);
   return {
     code: suggestedCode,
     name: '',
-    category: 'Komputer & Laptop',
+    category: opt?.defaultCategory ?? 'Komputer & Laptop',
     brand: '',
     serial: '',
     status: 'Active',
@@ -101,7 +103,7 @@ function newAssetDraft(
     y: String(pos[1]),
     z: String(pos[2]),
     notes: '',
-    shape: 'none',
+    shape: defaultShape,
     rotationY: 0,
     scale: 1,
   };
@@ -116,6 +118,7 @@ interface AssetDetailFormProps {
   activeRoomId: string;
   defaultPlacement: StoragePlacement;
   defaultParentId: string | null;
+  defaultShape: Builtin3DShape;
   suggestedCode: string;
 }
 
@@ -128,6 +131,7 @@ function AssetDetailForm({
   activeRoomId,
   defaultPlacement,
   defaultParentId,
+  defaultShape,
   suggestedCode,
 }: AssetDetailFormProps) {
   const glbInputRef = useRef<HTMLInputElement | null>(null);
@@ -147,7 +151,14 @@ function AssetDetailForm({
   const [draft, setDraft] = useState<FormDraft>(() =>
     selectedAsset
       ? assetToDraft(selectedAsset)
-      : newAssetDraft(activePosition, suggestedCode, activeRoomId, defaultPlacement, defaultParentId)
+      : newAssetDraft(
+          activePosition,
+          suggestedCode,
+          activeRoomId,
+          defaultPlacement,
+          defaultParentId,
+          defaultShape
+        )
   );
   const [prevCoordsKey, setPrevCoordsKey] = useState(activePosition.join(','));
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -842,6 +853,7 @@ export function AssetDetailDrawer({ categories }: AssetDetailDrawerProps) {
   const pendingPlacement = useAssetStore((s) => s.pendingPlacement);
   const pendingParentAssetId = useAssetStore((s) => s.pendingParentAssetId);
   const pendingDefaultPlacement = useAssetStore((s) => s.pendingDefaultPlacement);
+  const pendingDefaultShape = useAssetStore((s) => s.pendingDefaultShape);
 
   const selectedAsset = selectedAssetId
     ? assets.find((a) => a.id === selectedAssetId) ?? null
@@ -860,7 +872,7 @@ export function AssetDetailDrawer({ categories }: AssetDetailDrawerProps) {
     <AssetDetailForm
       key={
         isCreateMode
-          ? `create-new-${activeRoomId}-${pendingParentAssetId ?? 'free'}`
+          ? `create-new-${activeRoomId}-${pendingParentAssetId ?? 'free'}-${pendingDefaultShape}`
           : selectedAsset?.id ?? 'none'
       }
       categories={categories}
@@ -871,6 +883,7 @@ export function AssetDetailDrawer({ categories }: AssetDetailDrawerProps) {
       activeRoomId={activeRoomId}
       defaultPlacement={pendingDefaultPlacement}
       defaultParentId={pendingParentAssetId}
+      defaultShape={pendingDefaultShape}
       suggestedCode={generateNextAssetCode(roomAssets.length > 0 ? roomAssets : assets)}
     />
   );

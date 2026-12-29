@@ -2,7 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { ThreeEvent } from '@react-three/fiber';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import type { AssetModel3D, Builtin3DShape } from '../../types/asset';
+import {
+  getGlbPathForShape,
+  type AssetModel3D,
+  type Builtin3DShape,
+} from '../../types/asset';
 import { applyXrayToObject } from '../../utils/xrayMaterial';
 
 interface AssetModel3DMeshProps {
@@ -15,17 +19,40 @@ interface AssetModel3DMeshProps {
   onHover: (hovered: boolean) => void;
 }
 
-function CustomGlbObject({ dataUrl }: { dataUrl: string }) {
-  const [sceneObj, setSceneObj] = useState<THREE.Group | null>(null);
+// Cache loaded GLB template scenes in memory so multiple instances of the same .glb load instantly
+const glbSceneCache = new Map<string, Promise<THREE.Group>>();
 
-  useEffect(() => {
-    let active = true;
+function cloneWithUniqueMaterials(source: THREE.Group): THREE.Group {
+  const cloned = source.clone(true);
+  cloned.traverse((obj) => {
+    if ((obj as THREE.Mesh).isMesh) {
+      const mesh = obj as THREE.Mesh;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      if (Array.isArray(mesh.material)) {
+        mesh.material = mesh.material.map((m) => m.clone());
+      } else if (mesh.material) {
+        mesh.material = mesh.material.clone();
+      }
+    }
+  });
+  return cloned;
+}
+
+function loadGlbScene(
+  url: string,
+  normalizeSize: boolean,
+  fitTargetSize?: number
+): Promise<THREE.Group> {
+  const cacheKey = `${url}|${normalizeSize ? 'norm' : 'raw'}|${fitTargetSize ?? ''}`;
+  const existing = glbSceneCache.get(cacheKey);
+  if (existing) return existing;
+
+  const promise = new Promise<THREE.Group>((resolve, reject) => {
     const loader = new GLTFLoader();
-
     loader.load(
-      dataUrl,
+      url,
       (gltf) => {
-        if (!active) return;
         const root = gltf.scene.clone(true);
         root.traverse((obj) => {
           if ((obj as THREE.Mesh).isMesh) {
@@ -35,42 +62,73 @@ function CustomGlbObject({ dataUrl }: { dataUrl: string }) {
           }
         });
 
-        // Normalize model so it sits cleanly on y = 0 and fits ~0.9m footprint
-        const box = new THREE.Box3().setFromObject(root);
-        if (!box.isEmpty()) {
-          const size = new THREE.Vector3();
-          const center = new THREE.Vector3();
-          box.getSize(size);
-          box.getCenter(center);
+        if (fitTargetSize || normalizeSize) {
+          const box = new THREE.Box3().setFromObject(root);
+          if (!box.isEmpty()) {
+            const size = new THREE.Vector3();
+            box.getSize(size);
+            const maxDim = Math.max(size.x, size.y, size.z, 0.01);
+            const normScale = fitTargetSize
+              ? fitTargetSize / maxDim
+              : maxDim > 2.2 || maxDim < 0.2
+                ? 0.95 / maxDim
+                : 1;
+            root.scale.setScalar(normScale);
 
-          const maxDim = Math.max(size.x, size.y, size.z, 0.01);
-          const normScale = maxDim > 2.2 || maxDim < 0.2 ? 0.95 / maxDim : 1;
-          root.scale.setScalar(normScale);
-
-          const scaledBox = new THREE.Box3().setFromObject(root);
-          const scaledCenter = new THREE.Vector3();
-          scaledBox.getCenter(scaledCenter);
-          root.position.set(-scaledCenter.x, -scaledBox.min.y, -scaledCenter.z);
+            const scaledBox = new THREE.Box3().setFromObject(root);
+            const scaledCenter = new THREE.Vector3();
+            scaledBox.getCenter(scaledCenter);
+            root.position.set(-scaledCenter.x, -scaledBox.min.y, -scaledCenter.z);
+          }
         }
-
-        setSceneObj(root);
+        resolve(root);
       },
       undefined,
-      () => {
-        if (active) setSceneObj(null);
+      (err) => {
+        glbSceneCache.delete(cacheKey);
+        reject(err);
       }
     );
+  });
+
+  glbSceneCache.set(cacheKey, promise);
+  return promise;
+}
+
+export function LoadedGlbAsset({
+  url,
+  normalizeSize = false,
+  fitTargetSize,
+  onReady,
+}: {
+  url: string;
+  normalizeSize?: boolean;
+  fitTargetSize?: number;
+  onReady?: () => void;
+}) {
+  const [sceneObj, setSceneObj] = useState<THREE.Group | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    loadGlbScene(url, normalizeSize, fitTargetSize)
+      .then((template) => {
+        if (!active) return;
+        setSceneObj(cloneWithUniqueMaterials(template));
+        onReady?.();
+      })
+      .catch(() => {
+        if (active) setSceneObj(null);
+      });
 
     return () => {
       active = false;
     };
-  }, [dataUrl]);
+  }, [url, normalizeSize, fitTargetSize, onReady]);
 
   if (!sceneObj) {
-    // Lightweight placeholder cube while custom GLB parses
     return (
-      <mesh position={[0, 0.35, 0]} castShadow>
-        <boxGeometry args={[0.55, 0.7, 0.55]} />
+      <mesh position={[0, 0.25, 0]} castShadow>
+        <boxGeometry args={[0.35, 0.5, 0.35]} />
         <meshStandardMaterial color="#94a3b8" wireframe />
       </mesh>
     );
@@ -79,56 +137,11 @@ function CustomGlbObject({ dataUrl }: { dataUrl: string }) {
   return <primitive object={sceneObj} />;
 }
 
-function BuiltinShapeMesh({ shape }: { shape: Builtin3DShape }) {
+function ProceduralShapeFallback({ shape }: { shape: Builtin3DShape }) {
   switch (shape) {
-    case 'desk':
-      return (
-        <group>
-          <mesh position={[0, 0.74, 0]} castShadow receiveShadow>
-            <boxGeometry args={[1.28, 0.045, 0.68]} />
-            <meshStandardMaterial color="#5c3622" roughness={0.48} />
-          </mesh>
-          <mesh position={[0, 0.766, 0.02]} receiveShadow>
-            <boxGeometry args={[1.14, 0.008, 0.54]} />
-            <meshStandardMaterial color="#1e6f46" roughness={0.65} />
-          </mesh>
-          <mesh position={[-0.6, 0.37, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.05, 0.74, 0.62]} />
-            <meshStandardMaterial color="#4b2a19" roughness={0.55} />
-          </mesh>
-          <mesh position={[0.42, 0.35, 0.02]} castShadow receiveShadow>
-            <boxGeometry args={[0.36, 0.7, 0.58]} />
-            <meshStandardMaterial color="#522f1d" roughness={0.55} />
-          </mesh>
-        </group>
-      );
-
-    case 'chair':
-      return (
-        <group>
-          <mesh position={[0, 0.05, 0]} castShadow>
-            <cylinderGeometry args={[0.26, 0.28, 0.04, 5]} />
-            <meshStandardMaterial color="#1f2329" roughness={0.6} />
-          </mesh>
-          <mesh position={[0, 0.24, 0]}>
-            <cylinderGeometry args={[0.028, 0.028, 0.36, 8]} />
-            <meshStandardMaterial color="#2c313a" metalness={0.5} roughness={0.4} />
-          </mesh>
-          <mesh position={[0, 0.44, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.46, 0.07, 0.45]} />
-            <meshStandardMaterial color="#23262d" roughness={0.75} />
-          </mesh>
-          <mesh position={[0, 0.72, -0.2]} castShadow>
-            <boxGeometry args={[0.44, 0.48, 0.06]} />
-            <meshStandardMaterial color="#1e2127" roughness={0.75} />
-          </mesh>
-        </group>
-      );
-
     case 'pc':
       return (
         <group>
-          {/* Monitor stand */}
           <mesh position={[0, 0.01, 0]}>
             <boxGeometry args={[0.22, 0.018, 0.16]} />
             <meshStandardMaterial color="#1e2228" roughness={0.4} />
@@ -137,7 +150,6 @@ function BuiltinShapeMesh({ shape }: { shape: Builtin3DShape }) {
             <boxGeometry args={[0.06, 0.18, 0.05]} />
             <meshStandardMaterial color="#1e2228" roughness={0.4} />
           </mesh>
-          {/* Display */}
           <mesh position={[0, 0.29, -0.01]} castShadow>
             <boxGeometry args={[0.54, 0.34, 0.028]} />
             <meshStandardMaterial color="#191c22" roughness={0.35} />
@@ -146,7 +158,6 @@ function BuiltinShapeMesh({ shape }: { shape: Builtin3DShape }) {
             <planeGeometry args={[0.5, 0.3]} />
             <meshStandardMaterial color="#2a405c" emissive="#1d3557" emissiveIntensity={0.32} />
           </mesh>
-          {/* Keyboard */}
           <mesh position={[0, 0.01, 0.2]}>
             <boxGeometry args={[0.38, 0.016, 0.12]} />
             <meshStandardMaterial color="#22262d" roughness={0.6} />
@@ -168,24 +179,6 @@ function BuiltinShapeMesh({ shape }: { shape: Builtin3DShape }) {
           <mesh position={[0, 0.13, -0.082]} rotation={[-0.22, 0, 0]}>
             <planeGeometry args={[0.33, 0.2]} />
             <meshStandardMaterial color="#314968" emissive="#254063" emissiveIntensity={0.28} />
-          </mesh>
-        </group>
-      );
-
-    case 'printer':
-      return (
-        <group>
-          <mesh position={[0, 0.095, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.42, 0.19, 0.34]} />
-            <meshStandardMaterial color="#1f242d" roughness={0.42} />
-          </mesh>
-          <mesh position={[0, 0.23, -0.11]} rotation={[-0.18, 0, 0]}>
-            <boxGeometry args={[0.22, 0.16, 0.01]} />
-            <meshStandardMaterial color="#f8fafc" roughness={0.8} />
-          </mesh>
-          <mesh position={[0, 0.06, 0.19]}>
-            <boxGeometry args={[0.28, 0.02, 0.12]} />
-            <meshStandardMaterial color="#334155" roughness={0.5} />
           </mesh>
         </group>
       );
@@ -263,13 +256,15 @@ export function AssetModel3DMesh({
   onHover,
 }: AssetModel3DMeshProps) {
   const rootRef = useRef<THREE.Group>(null);
+  const [glbReadyTick, setGlbReadyTick] = useState(0);
 
   useEffect(() => {
     applyXrayToObject(rootRef.current, xrayMode);
-  }, [xrayMode, model3d.shape, model3d.glbDataUrl]);
+  }, [xrayMode, model3d.shape, model3d.glbDataUrl, glbReadyTick]);
 
   if (model3d.shape === 'none') return null;
 
+  const builtinGlbPath = getGlbPathForShape(model3d.shape);
   const rotRad = ((model3d.rotationY ?? 0) * Math.PI) / 180;
   const scale = model3d.scale ?? 1;
 
@@ -305,15 +300,24 @@ export function AssetModel3DMesh({
       onPointerOut={handlePointerOut}
     >
       {model3d.shape === 'custom_glb' && model3d.glbDataUrl ? (
-        <CustomGlbObject dataUrl={model3d.glbDataUrl} />
+        <LoadedGlbAsset
+          url={model3d.glbDataUrl}
+          normalizeSize
+          onReady={() => setGlbReadyTick((v) => v + 1)}
+        />
+      ) : builtinGlbPath ? (
+        <LoadedGlbAsset
+          url={builtinGlbPath}
+          normalizeSize={false}
+          onReady={() => setGlbReadyTick((v) => v + 1)}
+        />
       ) : (
-        <BuiltinShapeMesh shape={model3d.shape} />
+        <ProceduralShapeFallback shape={model3d.shape} />
       )}
 
-      {/* Subtle architectural selection ring on base */}
       {isSelected && (
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 0]}>
-          <ringGeometry args={[0.42, 0.48, 32]} />
+          <ringGeometry args={[0.36, 0.42, 32]} />
           <meshBasicMaterial color="#0f766e" transparent opacity={0.85} />
         </mesh>
       )}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, CheckCircle2, RotateCcw, X } from 'lucide-react';
 import { OfficeCanvas } from './components/scene/OfficeCanvas';
 import { TopBar } from './components/ui/TopBar';
@@ -6,18 +6,61 @@ import { AssetSidebar } from './components/ui/AssetSidebar';
 import { AssetDetailDrawer } from './components/ui/AssetDetailDrawer';
 import { ImportConfirmModal, type ImportDecision } from './components/ui/ImportConfirmModal';
 import { RoomModal } from './components/ui/RoomModal';
+import { LandingPage } from './components/ui/LandingPage';
+import { MasterDataView } from './components/ui/MasterDataView';
 import { useAssetStore } from './store/useAssetStore';
 import { parseImportFile, type ParsedImportPayload } from './utils/assetIO';
-import { DEFAULT_MAIN_ROOM, PLACEMENT_META, ROOM_TEMPLATE_OPTIONS } from './types/asset';
+import {
+  DEFAULT_MAIN_ROOM,
+  PLACEMENT_META,
+  ROOM_TEMPLATE_OPTIONS,
+  type AppView,
+  type Builtin3DShape,
+} from './types/asset';
 
 interface PendingImport {
   filename: string;
   payload: ParsedImportPayload;
 }
 
+type MasterTab = 'assets' | 'categories' | 'catalog3d';
+
+function parseRouteFromHash(): { view: AppView; masterTab: MasterTab } {
+  const hash = window.location.hash.replace(/^#/, '').toLowerCase();
+  if (hash === '/peta' || hash.startsWith('/peta/')) {
+    return { view: 'map', masterTab: 'assets' };
+  }
+  if (hash === '/master/katalog') {
+    return { view: 'master', masterTab: 'catalog3d' };
+  }
+  if (hash === '/master/kategori') {
+    return { view: 'master', masterTab: 'categories' };
+  }
+  if (hash === '/master' || hash.startsWith('/master/')) {
+    return { view: 'master', masterTab: 'assets' };
+  }
+  return { view: 'landing', masterTab: 'assets' };
+}
+
+function hashForRoute(view: AppView, masterTab?: MasterTab): string {
+  if (view === 'map') return '#/peta';
+  if (view === 'master') {
+    if (masterTab === 'catalog3d') return '#/master/katalog';
+    if (masterTab === 'categories') return '#/master/kategori';
+    return '#/master';
+  }
+  return '#/';
+}
+
 export function App() {
+  const initialRoute = useMemo(() => parseRouteFromHash(), []);
+  const [activeView, setActiveView] = useState<AppView>(initialRoute.view);
+  const [masterInitialTab, setMasterInitialTab] = useState<MasterTab>(initialRoute.masterTab);
+  const [masterMountNonce, setMasterMountNonce] = useState(0);
+
   const rooms = useAssetStore((s) => s.rooms);
   const activeRoomId = useAssetStore((s) => s.activeRoomId);
+  const masterCategories = useAssetStore((s) => s.categories);
   const assets = useAssetStore((s) => s.assets);
   const selectedAssetId = useAssetStore((s) => s.selectedAssetId);
   const searchQuery = useAssetStore((s) => s.searchQuery);
@@ -28,6 +71,7 @@ export function App() {
   const toast = useAssetStore((s) => s.toast);
 
   const selectAsset = useAssetStore((s) => s.selectAsset);
+  const startPlaceWithModel = useAssetStore((s) => s.startPlaceWithModel);
   const cancelInteractionMode = useAssetStore((s) => s.cancelInteractionMode);
   const addRoom = useAssetStore((s) => s.addRoom);
   const importAssetsIntoRoom = useAssetStore((s) => s.importAssetsIntoRoom);
@@ -40,6 +84,32 @@ export function App() {
   const [pendingImport, setPendingImport] = useState<PendingImport | null>(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [roomModalState, setRoomModalState] = useState<'create' | 'edit' | null>(null);
+
+  const navigate = useCallback((view: AppView, masterTab?: MasterTab) => {
+    setActiveView(view);
+    if (view === 'master' && masterTab) {
+      setMasterInitialTab(masterTab);
+      setMasterMountNonce((n) => n + 1);
+    }
+    const targetHash = hashForRoute(view, masterTab);
+    if (window.location.hash !== targetHash) {
+      window.location.hash = targetHash;
+    }
+  }, []);
+
+  // Sync browser Back/Forward hash navigation
+  useEffect(() => {
+    const onHashChange = () => {
+      const next = parseRouteFromHash();
+      setActiveView(next.view);
+      if (next.view === 'master') {
+        setMasterInitialTab(next.masterTab);
+        setMasterMountNonce((n) => n + 1);
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   const activeRoom = useMemo(
     () => rooms.find((r) => r.id === activeRoomId) ?? rooms[0] ?? DEFAULT_MAIN_ROOM,
@@ -76,15 +146,16 @@ export function App() {
         setPendingImport(null);
       } else if (confirmingReset) {
         setConfirmingReset(false);
-      } else if (interactionMode !== 'view') {
+      } else if (activeView === 'map' && interactionMode !== 'view') {
         cancelInteractionMode();
-      } else if (selectedAssetId) {
+      } else if (activeView === 'map' && selectedAssetId) {
         selectAsset(null, false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
+    activeView,
     roomModalState,
     pendingImport,
     confirmingReset,
@@ -94,15 +165,26 @@ export function App() {
     selectAsset,
   ]);
 
-  const categories = useMemo(() => {
-    const unique = Array.from(new Set(activeRoomAssets.map((a) => a.category).filter(Boolean)));
+  // Combine Master Categories with any categories present on assets
+  const sidebarCategories = useMemo(() => {
+    const unique = Array.from(
+      new Set([
+        ...masterCategories.map((c) => c.name),
+        ...activeRoomAssets.map((a) => a.category).filter(Boolean),
+      ])
+    );
     return unique.sort((a, b) => a.localeCompare(b, 'id'));
-  }, [activeRoomAssets]);
+  }, [masterCategories, activeRoomAssets]);
 
   const allCategories = useMemo(() => {
-    const unique = Array.from(new Set(assets.map((a) => a.category).filter(Boolean)));
+    const unique = Array.from(
+      new Set([
+        ...masterCategories.map((c) => c.name),
+        ...assets.map((a) => a.category).filter(Boolean),
+      ])
+    );
     return unique.sort((a, b) => a.localeCompare(b, 'id'));
-  }, [assets]);
+  }, [masterCategories, assets]);
 
   const filteredAssets = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -156,7 +238,7 @@ export function App() {
     const { payload } = pendingImport;
 
     if (decision.kind === 'restore_backup' && payload.rooms) {
-      restoreWorkspaceBackup(payload.rooms, payload.assets);
+      restoreWorkspaceBackup(payload.rooms, payload.assets, payload.categories);
     } else if (decision.kind === 'create_room') {
       const tplOpt = ROOM_TEMPLATE_OPTIONS.find((t) => t.value === decision.template);
       addRoom(
@@ -188,10 +270,55 @@ export function App() {
     input?.click();
   };
 
+  const handleOpenAssetIn3D = useCallback(
+    (assetId: string) => {
+      selectAsset(assetId, true);
+      navigate('map');
+    },
+    [selectAsset, navigate]
+  );
+
+  const handlePlaceGlbIn3D = useCallback(
+    (shape: Builtin3DShape) => {
+      startPlaceWithModel(shape);
+      navigate('map');
+      showToast('Klik permukaan lantai atau meja untuk meletakkan model .glb.', 'info');
+    },
+    [startPlaceWithModel, navigate, showToast]
+  );
+
+  if (activeView === 'landing') {
+    return (
+      <>
+        <LandingPage
+          totalAssets={assets.length}
+          totalRooms={rooms.length}
+          totalCategories={masterCategories.length}
+          onNavigate={navigate}
+          onPlaceGlbIn3D={handlePlaceGlbIn3D}
+        />
+
+        {toast && (
+          <div
+            className={`toast ${toast.tone === 'error' ? 'toast--error' : ''}`}
+            role="status"
+            aria-live="polite"
+          >
+            {toast.tone === 'error' ? <AlertCircle size={15} /> : <CheckCircle2 size={15} />}
+            <span>{toast.message}</span>
+          </div>
+        )}
+      </>
+    );
+  }
+
   return (
     <div className="app-shell">
       <TopBar
+        activeView={activeView}
+        onNavigate={(view) => navigate(view)}
         rooms={rooms}
+        categories={masterCategories}
         activeRoom={activeRoom}
         activeRoomAssets={activeRoomAssets}
         allAssets={assets}
@@ -203,21 +330,31 @@ export function App() {
         onRequestResetDefaults={() => setConfirmingReset(true)}
       />
 
-      <main className="app-body">
-        <AssetSidebar
-          activeRoom={activeRoom}
-          allAssets={activeRoomAssets}
-          filteredAssets={filteredAssets}
-          categories={categories}
-          mobileOpen={mobileSidebarOpen}
-          onCloseMobile={() => setMobileSidebarOpen(false)}
-          onTriggerImportForRoom={triggerTopBarImport}
+      {activeView === 'master' ? (
+        <MasterDataView
+          key={`master-${masterInitialTab}-${masterMountNonce}`}
+          initialTab={masterInitialTab}
+          onOpenAssetIn3D={handleOpenAssetIn3D}
+          onPlaceGlbIn3D={handlePlaceGlbIn3D}
+          onTriggerAssetExcelImport={triggerTopBarImport}
         />
+      ) : (
+        <main className="app-body">
+          <AssetSidebar
+            activeRoom={activeRoom}
+            allAssets={activeRoomAssets}
+            filteredAssets={filteredAssets}
+            categories={sidebarCategories}
+            mobileOpen={mobileSidebarOpen}
+            onCloseMobile={() => setMobileSidebarOpen(false)}
+            onTriggerImportForRoom={triggerTopBarImport}
+          />
 
-        <OfficeCanvas activeRoom={activeRoom} visibleAssets={visible3DAssets} />
+          <OfficeCanvas activeRoom={activeRoom} visibleAssets={visible3DAssets} />
 
-        <AssetDetailDrawer categories={allCategories} />
-      </main>
+          <AssetDetailDrawer categories={allCategories} />
+        </main>
+      )}
 
       {roomModalState && (
         <RoomModal
@@ -264,8 +401,9 @@ export function App() {
             </div>
             <div className="modal-card__body">
               <p>
-                Semua ruangan tambahan dan perubahan di browser (<code>localStorage</code>) akan
-                diganti kembali dengan <strong>Ruang Kerja Utama</strong> beserta data awal dari{' '}
+                Semua ruangan tambahan, kategori kustom, dan perubahan di browser (
+                <code>localStorage</code>) akan diganti kembali dengan{' '}
+                <strong>Ruang Kerja Utama</strong> beserta data awal dari{' '}
                 <code>src/data/assets.json</code>.
               </p>
             </div>
