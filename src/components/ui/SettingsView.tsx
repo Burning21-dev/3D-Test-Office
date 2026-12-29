@@ -3,6 +3,7 @@ import {
   Box,
   Building2,
   Camera,
+  Cloud,
   Database,
   Download,
   FileSpreadsheet,
@@ -12,6 +13,7 @@ import {
   MapPin,
   Pencil,
   Plus,
+  RefreshCw,
   RotateCcw,
   ScanEye,
   SlidersHorizontal,
@@ -25,9 +27,16 @@ import {
   exportCategoriesToCsv,
   exportWorkspaceToJson,
 } from '../../utils/assetIO';
+import { getSupabaseProjectHost, isSupabaseConfigured } from '../../lib/supabase';
+import {
+  fetchSupabaseCounts,
+  pullWorkspaceFromSupabase,
+  pushWorkspaceToSupabase,
+  type SupabaseCounts,
+} from '../../lib/supabaseSync';
 import { ROOM_TEMPLATE_OPTIONS, type RoomConfig } from '../../types/asset';
 
-type SettingsSection = 'rooms' | 'display' | 'backup' | 'storage';
+type SettingsSection = 'rooms' | 'display' | 'backup' | 'cloud' | 'storage';
 
 interface SettingsViewProps {
   activeRoom: RoomConfig;
@@ -64,6 +73,12 @@ const SECTION_NAV: Array<{
     icon: FolderSync,
   },
   {
+    id: 'cloud',
+    label: 'Supabase Cloud',
+    desc: 'Database PostgreSQL & sinkron',
+    icon: Cloud,
+  },
+  {
     id: 'storage',
     label: 'Penyimpanan & Reset',
     desc: 'Cache lokal & kembalikan awal',
@@ -89,6 +104,7 @@ export function SettingsView({
   const roomModelMode = useAssetStore((s) => s.roomModelMode);
 
   const deleteRoom = useAssetStore((s) => s.deleteRoom);
+  const restoreWorkspaceBackup = useAssetStore((s) => s.restoreWorkspaceBackup);
   const toggleXrayMode = useAssetStore((s) => s.toggleXrayMode);
   const toggleShowAllLabels = useAssetStore((s) => s.toggleShowAllLabels);
   const setRoomModelMode = useAssetStore((s) => s.setRoomModelMode);
@@ -97,6 +113,70 @@ export function SettingsView({
 
   const [section, setSection] = useState<SettingsSection>('rooms');
   const [confirmDeleteRoomId, setConfirmDeleteRoomId] = useState<string | null>(null);
+  const [cloudBusy, setCloudBusy] = useState(false);
+  const [cloudCounts, setCloudCounts] = useState<SupabaseCounts | null>(null);
+  const [cloudError, setCloudError] = useState<string | null>(null);
+  const supabaseHost = getSupabaseProjectHost();
+
+  const handleCheckCloud = async () => {
+    setCloudBusy(true);
+    setCloudError(null);
+    try {
+      const counts = await fetchSupabaseCounts();
+      setCloudCounts(counts);
+      showToast('Koneksi Supabase aktif & siap digunakan.', 'success');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Gagal terhubung ke Supabase.';
+      setCloudError(msg);
+      showToast(msg, 'error');
+    } finally {
+      setCloudBusy(false);
+    }
+  };
+
+  const handlePushToCloud = async () => {
+    setCloudBusy(true);
+    setCloudError(null);
+    try {
+      const counts = await pushWorkspaceToSupabase({ rooms, categories, assets });
+      setCloudCounts(counts);
+      showToast(
+        `Berhasil mengirim ${counts.rooms} ruangan, ${counts.categories} kategori & ${counts.assets} aset ke Supabase.`,
+        'success'
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Gagal mengirim data ke Supabase.';
+      setCloudError(msg);
+      showToast(msg, 'error');
+    } finally {
+      setCloudBusy(false);
+    }
+  };
+
+  const handlePullFromCloud = async () => {
+    setCloudBusy(true);
+    setCloudError(null);
+    try {
+      const snap = await pullWorkspaceFromSupabase();
+      if (snap.rooms.length === 0) {
+        setCloudError('Database Supabase masih kosong. Klik "Kirim Data ke Supabase" terlebih dahulu.');
+        showToast('Database Supabase masih kosong.', 'info');
+        return;
+      }
+      restoreWorkspaceBackup(snap.rooms, snap.assets, snap.categories.length > 0 ? snap.categories : undefined);
+      setCloudCounts({
+        rooms: snap.rooms.length,
+        categories: snap.categories.length,
+        assets: snap.assets.length,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Gagal menarik data dari Supabase.';
+      setCloudError(msg);
+      showToast(msg, 'error');
+    } finally {
+      setCloudBusy(false);
+    }
+  };
 
   const countByRoom = useMemo(() => {
     const map: Record<string, number> = {};
@@ -534,7 +614,139 @@ export function SettingsView({
               </div>
             )}
 
-            {/* ==================== SECTION 4: PENYIMPANAN & RESET ==================== */}
+            {/* ==================== SECTION 4: SUPABASE CLOUD ==================== */}
+            {section === 'cloud' && (
+              <div className="settings-stack">
+                <div className="settings-card">
+                  <div className="settings-card__head">
+                    <div>
+                      <h3>Koneksi Backend Supabase (PostgreSQL)</h3>
+                      <p>
+                        {isSupabaseConfigured
+                          ? `Terhubung ke project Supabase (${supabaseHost}). Gunakan tombol di bawah untuk sinkronisasi dua arah.`
+                          : 'Belum ada kredensial Supabase di environment (.env.local / Vercel). Aplikasi saat ini tetap berjalan aman dengan penyimpanan localStorage.'}
+                      </p>
+                    </div>
+                    <span
+                      className="status-badge"
+                      style={
+                        isSupabaseConfigured
+                          ? { backgroundColor: '#ecfdf5', color: '#047857', borderColor: '#a7f3d0' }
+                          : { backgroundColor: '#fffbeb', color: '#b45309', borderColor: '#fde68a' }
+                      }
+                    >
+                      {isSupabaseConfigured ? 'Terkonfigurasi' : 'Mode Lokal'}
+                    </span>
+                  </div>
+
+                  {cloudError && (
+                    <div className="modal-warning">
+                      <span>{cloudError}</span>
+                    </div>
+                  )}
+
+                  {isSupabaseConfigured ? (
+                    <>
+                      {cloudCounts && (
+                        <div className="settings-metrics">
+                          <div className="settings-metric-box">
+                            <Building2 size={15} />
+                            <strong>{cloudCounts.rooms}</strong>
+                            <span>Ruangan di Cloud</span>
+                          </div>
+                          <div className="settings-metric-box">
+                            <Database size={15} />
+                            <strong>{cloudCounts.categories}</strong>
+                            <span>Kategori di Cloud</span>
+                          </div>
+                          <div className="settings-metric-box">
+                            <Box size={15} />
+                            <strong>{cloudCounts.assets}</strong>
+                            <span>Aset di Cloud</span>
+                          </div>
+                          <div className="settings-metric-box">
+                            <Cloud size={15} />
+                            <strong>Online</strong>
+                            <span>Status Koneksi</span>
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="settings-action-row">
+                        <button
+                          id="btn-supabase-check"
+                          type="button"
+                          className="btn"
+                          disabled={cloudBusy}
+                          onClick={() => void handleCheckCloud()}
+                        >
+                          <RefreshCw size={14} />
+                          <span>Cek Koneksi</span>
+                        </button>
+                        <button
+                          id="btn-supabase-push"
+                          type="button"
+                          className="btn btn--primary"
+                          disabled={cloudBusy}
+                          onClick={() => void handlePushToCloud()}
+                        >
+                          <Upload size={14} />
+                          <span>Kirim / Seed Data ke Supabase</span>
+                        </button>
+                        <button
+                          id="btn-supabase-pull"
+                          type="button"
+                          className="btn"
+                          disabled={cloudBusy}
+                          onClick={() => void handlePullFromCloud()}
+                        >
+                          <Download size={14} />
+                          <span>Tarik Data dari Supabase</span>
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="import-target-box">
+                      <span className="import-target-box__label">Langkah Aktivasi Supabase (3 Menit):</span>
+                      <div style={{ fontSize: '12.5px', lineHeight: 1.65, color: 'var(--text-secondary)' }}>
+                        <div>
+                          1. Buat project baru di <strong>supabase.com</strong>, lalu buka{' '}
+                          <strong>SQL Editor</strong> dan jalankan isi file{' '}
+                          <code>supabase/schema.sql</code>.
+                        </div>
+                        <div>
+                          2. Salin <strong>Project URL</strong> dan <strong>anon public key</strong>{' '}
+                          dari <em>Project Settings → API</em>, lalu tambahkan ke{' '}
+                          <strong>Vercel → Settings → Environment Variables</strong> (atau{' '}
+                          <code>.env.local</code>):
+                        </div>
+                        <pre
+                          style={{
+                            margin: '8px 0',
+                            padding: '10px 12px',
+                            borderRadius: '8px',
+                            background: '#141923',
+                            color: '#e2e8f0',
+                            fontFamily: 'var(--font-mono)',
+                            fontSize: '11.5px',
+                            overflowX: 'auto',
+                          }}
+                        >
+{`VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_KEY`}
+                        </pre>
+                        <div>
+                          3. Redeploy di Vercel, lalu buka kembali tab ini dan klik{' '}
+                          <strong>Kirim / Seed Data ke Supabase</strong>.
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* ==================== SECTION 5: PENYIMPANAN & RESET ==================== */}
             {section === 'storage' && (
               <div className="settings-stack">
                 <div className="settings-card">

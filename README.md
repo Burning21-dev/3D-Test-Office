@@ -35,3 +35,9 @@ npm run generate-glbs    # Regenerasi 23 public/models/*.glb + public/office.glb
 npm run build
 npm run lint
 ```
+
+## Menghubungkan Backend Supabase (PostgreSQL)
+1. Buat project gratis di [supabase.com](https://supabase.com), buka **SQL Editor**, lalu jalankan isi file `supabase/schema.sql`.
+2. Salin `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` (lihat `.env.example`) ke **Vercel → Settings → Environment Variables** atau `.env.local`.
+3. Buka menu **Pengaturan → Supabase Cloud** di aplikasi untuk cek koneksi, kirim/seed data awal (79 aset KIR), atau tarik data terbaru dari cloud.
+
