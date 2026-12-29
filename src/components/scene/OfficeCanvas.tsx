@@ -39,6 +39,9 @@ export function OfficeCanvas({ activeRoom, visibleAssets }: OfficeCanvasProps) {
   const [hoverPoint, setHoverPoint] = useState<Vec3 | null>(null);
 
   const selectedAssetId = useAssetStore((s) => s.selectedAssetId);
+  const selectedAsset = useAssetStore((s) =>
+    s.selectedAssetId ? (s.assets.find((a) => a.id === s.selectedAssetId) ?? null) : null
+  );
   const interactionMode = useAssetStore((s) => s.interactionMode);
   const pendingPlacement = useAssetStore((s) => s.pendingPlacement);
   const showAllLabels = useAssetStore((s) => s.showAllLabels);
@@ -59,14 +62,20 @@ export function OfficeCanvas({ activeRoom, visibleAssets }: OfficeCanvasProps) {
 
   const isPlacing = interactionMode === 'place';
   const isRepositioning = interactionMode === 'reposition';
+  const isMappingUnplaced = isRepositioning && Boolean(selectedAsset?.unplaced);
   const interactiveSurface = isPlacing || isRepositioning;
   const hasRightDrawer =
     selectedAssetId !== null || (isPlacing && pendingPlacement !== null);
 
-  const clusters = useMemo(() => buildPinClusters(visibleAssets), [visibleAssets]);
+  const placedVisibleAssets = useMemo(
+    () => visibleAssets.filter((a) => !a.unplaced),
+    [visibleAssets]
+  );
+
+  const clusters = useMemo(() => buildPinClusters(placedVisibleAssets), [placedVisibleAssets]);
   const xrayPositions = useMemo(
-    () => (xrayMode ? getXrayExpandedPositions(visibleAssets) : null),
-    [xrayMode, visibleAssets]
+    () => (xrayMode ? getXrayExpandedPositions(placedVisibleAssets) : null),
+    [xrayMode, placedVisibleAssets]
   );
 
   const handleSurfaceHover = useCallback((point: Vec3 | null) => {
@@ -79,7 +88,7 @@ export function OfficeCanvas({ activeRoom, visibleAssets }: OfficeCanvasProps) {
         setPendingPlacement(point);
         setHoverPoint(null);
       } else if (interactionMode === 'reposition' && selectedAssetId) {
-        updateAsset(selectedAssetId, { position: point });
+        updateAsset(selectedAssetId, { position: point, unplaced: undefined });
         setHoverPoint(null);
       }
     },
@@ -163,7 +172,7 @@ export function OfficeCanvas({ activeRoom, visibleAssets }: OfficeCanvasProps) {
         />
 
         {/* Placed 3D Asset Objects (enclosed drawer/cabinet meshes reveal in X-Ray mode or when selected) */}
-        {visibleAssets.map((asset) => {
+        {placedVisibleAssets.map((asset) => {
           if (!asset.model3d || asset.model3d.shape === 'none') return null;
           const isEnclosedHidden =
             asset.placement === 'drawer' || asset.placement === 'inside_cabinet';
@@ -187,7 +196,7 @@ export function OfficeCanvas({ activeRoom, visibleAssets }: OfficeCanvasProps) {
 
         {/* Hotspot Pins: Expanded Individual Pins in X-Ray Mode vs Smart Clustered Pins in Normal Mode */}
         {xrayMode && xrayPositions
-          ? visibleAssets.map((asset) => (
+          ? placedVisibleAssets.map((asset) => (
               <AssetPin3D
                 key={`xray-${asset.id}`}
                 asset={asset}
@@ -228,9 +237,11 @@ export function OfficeCanvas({ activeRoom, visibleAssets }: OfficeCanvasProps) {
           <PlacementCursor3D
             position={hoverPoint}
             label={
-              isRepositioning
-                ? 'Klik untuk Pindah ke Sini'
-                : 'Klik untuk Taruh Pin Baru'
+              isMappingUnplaced
+                ? 'Klik untuk Memetakan di Sini'
+                : isRepositioning
+                  ? 'Klik untuk Pindah ke Sini'
+                  : 'Klik untuk Taruh Pin Baru'
             }
           />
         )}
@@ -247,7 +258,7 @@ export function OfficeCanvas({ activeRoom, visibleAssets }: OfficeCanvasProps) {
         <CameraRig />
       </Canvas>
 
-      {/* Active Mode Banner (Place Mode / Reposition Mode) */}
+      {/* Active Mode Banner (Place Mode / Reposition Mode / Map Unplaced Mode) */}
       {interactiveSurface && (
         <div className="stage-banner" role="status">
           <div className="stage-banner__icon">
@@ -255,14 +266,20 @@ export function OfficeCanvas({ activeRoom, visibleAssets }: OfficeCanvasProps) {
           </div>
           <div className="stage-banner__text">
             <strong>
-              {isRepositioning ? 'Mode Pindah Posisi Pin' : 'Mode Tambah Pin Aset'}
+              {isMappingUnplaced && selectedAsset
+                ? `Mode Petakan Aset: ${selectedAsset.code} · ${selectedAsset.name}`
+                : isRepositioning
+                  ? 'Mode Pindah Posisi Pin'
+                  : 'Mode Tambah Pin Aset'}
             </strong>
             <span>
-              {isRepositioning
-                ? 'Klik titik baru di lantai, meja, atau rak pada ruangan 3D untuk memindahkan aset.'
-                : pendingPlacement
-                  ? 'Titik 3D terpilih. Lengkapi detail aset di panel kanan atau klik titik lain untuk mengubah posisi.'
-                  : 'Klik di mana saja pada lantai, meja kerja, atau lemari di ruangan 3D untuk menjatuhkan pin aset baru.'}
+              {isMappingUnplaced
+                ? 'Klik lantai, meja, atau lemari di ruangan 3D untuk memasang pin aset ini.'
+                : isRepositioning
+                  ? 'Klik titik baru di lantai, meja, atau rak pada ruangan 3D untuk memindahkan aset.'
+                  : pendingPlacement
+                    ? 'Titik 3D terpilih. Lengkapi detail aset di panel kanan atau klik titik lain untuk mengubah posisi.'
+                    : 'Klik di mana saja pada lantai, meja kerja, atau lemari di ruangan 3D untuk menjatuhkan pin aset baru.'}
             </span>
           </div>
           <button

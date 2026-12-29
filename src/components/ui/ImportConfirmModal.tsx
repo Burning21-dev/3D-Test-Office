@@ -114,6 +114,25 @@ export function ImportConfirmModal({
             </div>
           )}
 
+          {!isBackup && (payload.unplacedCount ?? 0) > 0 && (
+            <div
+              className="sheet-ready-note"
+              style={{
+                padding: '8px 10px',
+                borderRadius: '6px',
+                background: '#fffbeb',
+                border: '1px solid #fde68a',
+                color: '#92400e',
+              }}
+            >
+              <span>
+                <strong>{payload.unplacedCount} aset</strong> belum memiliki koordinat 3D dan akan
+                masuk ke antrean <strong>Belum Dipetakan</strong> di sidebar kiri agar siap ditaruh
+                satu per satu di Peta 3D (tidak memenuhi lantai secara acak).
+              </span>
+            </div>
+          )}
+
           {isBackup ? (
             <div className="modal-warning">
               <AlertTriangle size={17} style={{ flexShrink: 0, marginTop: '1px' }} />

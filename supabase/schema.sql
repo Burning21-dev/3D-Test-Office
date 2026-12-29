@@ -49,9 +49,14 @@ create table if not exists public.assets (
   storage_detail text,
   parent_asset_id text,
   model_3d jsonb,
+  unplaced boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Migrasi aman untuk database Supabase yang sudah dibuat sebelumnya
+alter table public.assets
+  add column if not exists unplaced boolean not null default false;
 
 create index if not exists idx_assets_room_id on public.assets (room_id);
 create index if not exists idx_assets_category on public.assets (category);

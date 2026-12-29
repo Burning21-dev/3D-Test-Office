@@ -79,6 +79,7 @@ export function App() {
   const setActiveRoom = useAssetStore((s) => s.setActiveRoom);
   const selectAsset = useAssetStore((s) => s.selectAsset);
   const startPlaceWithModel = useAssetStore((s) => s.startPlaceWithModel);
+  const startPlaceExistingAsset = useAssetStore((s) => s.startPlaceExistingAsset);
   const cancelInteractionMode = useAssetStore((s) => s.cancelInteractionMode);
   const addRoom = useAssetStore((s) => s.addRoom);
   const importAssetsIntoRoom = useAssetStore((s) => s.importAssetsIntoRoom);
@@ -204,7 +205,9 @@ export function App() {
         return false;
       }
       const pl = asset.placement ?? 'surface';
-      if (placementFilter !== 'ALL' && pl !== placementFilter) {
+      if (placementFilter === 'UNPLACED') {
+        if (!asset.unplaced) return false;
+      } else if (placementFilter !== 'ALL' && pl !== placementFilter) {
         return false;
       }
       if (!q) return true;
@@ -216,7 +219,8 @@ export function App() {
         asset.serial.toLowerCase().includes(q) ||
         asset.notes.toLowerCase().includes(q) ||
         (asset.storageDetail ?? '').toLowerCase().includes(q) ||
-        PLACEMENT_META[pl].label.toLowerCase().includes(q)
+        PLACEMENT_META[pl].label.toLowerCase().includes(q) ||
+        (asset.unplaced && 'belum dipetakan'.includes(q))
       );
     });
   }, [activeRoomAssets, searchQuery, categoryFilter, statusFilter, placementFilter]);
@@ -292,6 +296,14 @@ export function App() {
     [selectAsset, navigate]
   );
 
+  const handlePlaceExistingIn3D = useCallback(
+    (assetId: string) => {
+      startPlaceExistingAsset(assetId);
+      navigate('map');
+    },
+    [startPlaceExistingAsset, navigate]
+  );
+
   const handleOpenRoomIn3D = useCallback(
     (roomId: string) => {
       setActiveRoom(roomId);
@@ -355,6 +367,7 @@ export function App() {
               key={`master-${masterInitialTab}-${masterMountNonce}`}
               initialTab={masterInitialTab}
               onOpenAssetIn3D={handleOpenAssetIn3D}
+              onPlaceExistingIn3D={handlePlaceExistingIn3D}
               onPlaceGlbIn3D={handlePlaceGlbIn3D}
               onTriggerAssetExcelImport={triggerImportFilePicker}
             />

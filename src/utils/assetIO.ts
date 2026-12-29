@@ -82,6 +82,7 @@ const COLUMN_ALIASES: Record<string, string[]> = {
   placement: ['placement', 'posisi_simpan', 'penempatan', 'letak', 'storage_type', 'lokasi_simpan'],
   storageDetail: ['storage_detail', 'detail_simpan', 'detail_rak', 'laci', 'rak', 'drawer', 'shelf'],
   containerCode: ['container_code', 'kode_wadah', 'parent_code', 'wadah', 'induk', 'parent_asset_id'],
+  unplaced: ['unplaced', 'belum_dipetakan'],
 };
 
 function normalizeHeader(header: string): string {
@@ -474,12 +475,23 @@ function tryParseKirMatrix(matrix: unknown[][]): {
   return { isKir: true, roomName, floorLabel, rows };
 }
 
+function parseBooleanFlag(raw: unknown): boolean | undefined {
+  if (typeof raw === 'boolean') return raw;
+  const val = String(raw ?? '')
+    .trim()
+    .toLowerCase();
+  if (!val) return undefined;
+  if (val === 'true' || val === '1' || val === 'yes' || val === 'ya') return true;
+  if (val === 'false' || val === '0' || val === 'no' || val === 'tidak') return false;
+  return undefined;
+}
+
 function normalizeRowsToAssets(
   rawRows: Record<string, unknown>[],
   defaultRoomId: string,
   roomWidth = 8,
   roomLength = 11
-): { assets: AssetItem[]; hadMissingCoords: boolean } {
+): { assets: AssetItem[]; hadMissingCoords: boolean; unplacedCount: number } {
   const normalizedRows = rawRows
     .map((row) => {
       const out: Record<string, unknown> = {};
@@ -520,6 +532,7 @@ function normalizeRowsToAssets(
     const rawPlacement = getField(row, 'placement');
     const rawStorageDetail = getField(row, 'storageDetail');
     const rawContainerCode = getField(row, 'containerCode');
+    const explicitUnplaced = parseBooleanFlag(getField(row, 'unplaced'));
 
     let id = rawId ? String(rawId).trim() : `asset-${numStr}`;
     while (usedIds.has(id)) {
@@ -548,6 +561,9 @@ function normalizeRowsToAssets(
 
     const placement = normalizePlacement(rawPlacement);
     const storageDetail = rawStorageDetail ? String(rawStorageDetail).trim() : '';
+    const hasExplicitCoords = parsedCoords[index] !== null;
+    const isUnplaced =
+      explicitUnplaced !== undefined ? explicitUnplaced : !hasExplicitCoords;
 
     return {
       id,
@@ -563,6 +579,7 @@ function normalizeRowsToAssets(
       ...(placement !== 'surface' ? { placement } : {}),
       ...(storageDetail ? { storageDetail } : {}),
       ...(model3d ? { model3d } : {}),
+      ...(isUnplaced ? { unplaced: true } : {}),
     };
   });
 
@@ -582,6 +599,9 @@ function normalizeRowsToAssets(
       asset.parentAssetId = parent.id;
       if (!parsedCoords[idx]) {
         asset.position = [...parent.position];
+        if (!parent.unplaced) {
+          delete asset.unplaced;
+        }
       }
       if (!asset.placement) {
         asset.placement = 'inside_cabinet';
@@ -589,7 +609,8 @@ function normalizeRowsToAssets(
     }
   });
 
-  return { assets, hadMissingCoords: missingIndices.length > 0 };
+  const unplacedCount = assets.filter((a) => a.unplaced).length;
+  return { assets, hadMissingCoords: missingIndices.length > 0, unplacedCount };
 }
 
 function getDateStamp(): string {
@@ -761,9 +782,9 @@ export function exportAssetsToCsv(assets: AssetItem[], roomName?: string): void 
       asset.serial,
       asset.status,
       asset.notes,
-      asset.position[0],
-      asset.position[1],
-      asset.position[2],
+      asset.unplaced ? '' : asset.position[0],
+      asset.unplaced ? '' : asset.position[1],
+      asset.unplaced ? '' : asset.position[2],
       asset.placement ?? 'surface',
       asset.storageDetail ?? '',
       asset.parentAssetId ? (idToCode.get(asset.parentAssetId) ?? asset.parentAssetId) : '',
@@ -785,6 +806,7 @@ export interface ParsedImportPayload {
   suggestedRoomName: string;
   suggestedFloorLabel?: string;
   detectedKir?: boolean;
+  unplacedCount?: number;
 }
 
 function inferRoomNameFromFilename(filename: string): string {
@@ -848,7 +870,7 @@ export async function parseImportFile(
       const rawAssets = (parsed as { assets: unknown[] }).assets.filter(
         (item): item is Record<string, unknown> => typeof item === 'object' && item !== null
       );
-      const { assets } = normalizeRowsToAssets(
+      const { assets, unplacedCount } = normalizeRowsToAssets(
         rawAssets,
         rooms[0].id,
         rooms[0].width,
@@ -882,6 +904,7 @@ export async function parseImportFile(
         ...(categories && categories.length > 0 ? { categories } : {}),
         assets: fixedAssets,
         suggestedRoomName,
+        unplacedCount,
       };
     }
 
@@ -901,7 +924,7 @@ export async function parseImportFile(
     const rows = list.filter(
       (item): item is Record<string, unknown> => typeof item === 'object' && item !== null
     );
-    const { assets } = normalizeRowsToAssets(
+    const { assets, unplacedCount } = normalizeRowsToAssets(
       rows,
       targetRoom.id,
       targetRoom.width,
@@ -910,7 +933,7 @@ export async function parseImportFile(
     if (assets.length === 0) {
       throw new Error('File JSON tidak berisi data aset yang valid.');
     }
-    return { kind: 'room_sheet', assets, suggestedRoomName };
+    return { kind: 'room_sheet', assets, suggestedRoomName, unplacedCount };
   }
 
   if (ext === 'csv' || ext === 'xlsx' || ext === 'xls') {
@@ -926,7 +949,7 @@ export async function parseImportFile(
     const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '' });
     const kir = tryParseKirMatrix(matrix);
     if (kir.isKir && kir.rows.length > 0) {
-      const { assets } = normalizeRowsToAssets(
+      const { assets, unplacedCount } = normalizeRowsToAssets(
         kir.rows,
         targetRoom.id,
         targetRoom.width,
@@ -938,12 +961,13 @@ export async function parseImportFile(
         suggestedRoomName: kir.roomName || suggestedRoomName,
         suggestedFloorLabel: kir.floorLabel,
         detectedKir: true,
+        unplacedCount,
       };
     }
 
     // 2. Otherwise parse standard flat table spreadsheet/CSV
     const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: '' });
-    const { assets } = normalizeRowsToAssets(
+    const { assets, unplacedCount } = normalizeRowsToAssets(
       rows,
       targetRoom.id,
       targetRoom.width,
@@ -952,7 +976,7 @@ export async function parseImportFile(
     if (assets.length === 0) {
       throw new Error('Tidak ditemukan baris aset yang valid pada file tersebut.');
     }
-    return { kind: 'room_sheet', assets, suggestedRoomName };
+    return { kind: 'room_sheet', assets, suggestedRoomName, unplacedCount };
   }
 
   throw new Error('Format file tidak didukung. Gunakan file .xlsx, .xls, .csv, atau .json.');

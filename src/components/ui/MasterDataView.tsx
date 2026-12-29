@@ -5,6 +5,7 @@ import {
   FileSpreadsheet,
   FolderKanban,
   MapPin,
+  MapPinPlus,
   Pencil,
   Plus,
   Search,
@@ -39,6 +40,7 @@ type MasterTab = 'assets' | 'categories' | 'catalog3d';
 interface MasterDataViewProps {
   initialTab?: MasterTab;
   onOpenAssetIn3D: (assetId: string) => void;
+  onPlaceExistingIn3D: (assetId: string) => void;
   onPlaceGlbIn3D: (shape: Builtin3DShape) => void;
   onTriggerAssetExcelImport: () => void;
 }
@@ -62,6 +64,7 @@ interface AssetModalDraft {
 export function MasterDataView({
   initialTab = 'assets',
   onOpenAssetIn3D,
+  onPlaceExistingIn3D,
   onPlaceGlbIn3D,
   onTriggerAssetExcelImport,
 }: MasterDataViewProps) {
@@ -135,7 +138,8 @@ export function MasterDataView({
         a.brand.toLowerCase().includes(q) ||
         a.serial.toLowerCase().includes(q) ||
         (a.storageDetail ?? '').toLowerCase().includes(q) ||
-        PLACEMENT_META[pl].label.toLowerCase().includes(q)
+        PLACEMENT_META[pl].label.toLowerCase().includes(q) ||
+        (a.unplaced && 'belum dipetakan'.includes(q))
       );
     });
   }, [assets, roomFilter, catFilter, statusFilter, search]);
@@ -194,6 +198,12 @@ export function MasterDataView({
         ? existing.position
         : ([0, 0.78, 0] as [number, number, number]);
 
+    const isUnplaced = parent && !parent.unplaced
+      ? undefined
+      : existing
+        ? existing.unplaced
+        : true;
+
     const model3d =
       assetModalDraft.shape !== 'none'
         ? {
@@ -223,6 +233,7 @@ export function MasterDataView({
       position,
       notes: assetModalDraft.notes.trim(),
       model3d,
+      ...(isUnplaced ? { unplaced: true } : { unplaced: undefined }),
     };
 
     if (assetModalDraft.id) {
@@ -298,7 +309,8 @@ export function MasterDataView({
       (a) =>
         a.roomId === assetModalDraft.roomId &&
         a.id !== assetModalDraft.id &&
-        !a.parentAssetId
+        !a.parentAssetId &&
+        !a.unplaced
     );
   }, [assets, assetModalDraft]);
 
@@ -505,9 +517,15 @@ export function MasterDataView({
                           <td>{room?.name ?? '-'}</td>
                           <td>
                             <div className="table-cell-stack">
-                              <span className="placement-chip" style={{ width: 'fit-content' }}>
-                                {PLACEMENT_META[pl].shortLabel}
-                              </span>
+                              {asset.unplaced ? (
+                                <span className="unplaced-chip" style={{ width: 'fit-content' }}>
+                                  Belum Dipetakan
+                                </span>
+                              ) : (
+                                <span className="placement-chip" style={{ width: 'fit-content' }}>
+                                  {PLACEMENT_META[pl].shortLabel}
+                                </span>
+                              )}
                               {(asset.storageDetail || parent) && (
                                 <span>
                                   {[asset.storageDetail, parent ? `di ${parent.code}` : '']
@@ -534,14 +552,26 @@ export function MasterDataView({
                           </td>
                           <td>
                             <div className="table-actions">
-                              <button
-                                type="button"
-                                className="btn btn--icon btn--ghost"
-                                title="Lihat & fokus di Peta 3D"
-                                onClick={() => onOpenAssetIn3D(asset.id)}
-                              >
-                                <MapPin size={14} />
-                              </button>
+                              {asset.unplaced ? (
+                                <button
+                                  id={`btn-master-place-${asset.id}`}
+                                  type="button"
+                                  className="btn btn--icon btn--unplaced-pin"
+                                  title="Taruh di Peta 3D"
+                                  onClick={() => onPlaceExistingIn3D(asset.id)}
+                                >
+                                  <MapPinPlus size={14} />
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className="btn btn--icon btn--ghost"
+                                  title="Lihat & fokus di Peta 3D"
+                                  onClick={() => onOpenAssetIn3D(asset.id)}
+                                >
+                                  <MapPin size={14} />
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 className="btn btn--icon btn--ghost"

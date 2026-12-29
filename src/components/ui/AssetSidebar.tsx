@@ -1,5 +1,14 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { Archive, Building2, PackageSearch, Search, Upload, X } from 'lucide-react';
+import {
+  Archive,
+  Building2,
+  MapPinOff,
+  MapPinPlus,
+  PackageSearch,
+  Search,
+  Upload,
+  X,
+} from 'lucide-react';
 import { useAssetStore } from '../../store/useAssetStore';
 import {
   PLACEMENT_LIST,
@@ -44,8 +53,9 @@ export function AssetSidebar({
   const setCategoryFilter = useAssetStore((s) => s.setCategoryFilter);
   const setStatusFilter = useAssetStore((s) => s.setStatusFilter);
   const setPlacementFilter = useAssetStore((s) => s.setPlacementFilter);
+  const startPlaceExistingAsset = useAssetStore((s) => s.startPlaceExistingAsset);
 
-  const itemRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const itemRefs = useRef<Map<string, HTMLDivElement>>(new Map());
 
   useEffect(() => {
     if (!selectedAssetId) return;
@@ -66,6 +76,11 @@ export function AssetSidebar({
   }, [allAssets]);
 
   const assetById = useMemo(() => new Map(allAssets.map((a) => [a.id, a])), [allAssets]);
+
+  const unplacedCount = useMemo(
+    () => allAssets.filter((a) => a.unplaced).length,
+    [allAssets]
+  );
 
   const counts = useMemo(
     () =>
@@ -139,6 +154,23 @@ export function AssetSidebar({
           })}
         </div>
 
+        {unplacedCount > 0 && (
+          <button
+            id="btn-filter-unplaced"
+            type="button"
+            className={`unplaced-queue-banner ${placementFilter === 'UNPLACED' ? 'is-active' : ''}`}
+            onClick={() =>
+              setPlacementFilter(placementFilter === 'UNPLACED' ? 'ALL' : 'UNPLACED')
+            }
+          >
+            <span className="unplaced-queue-banner__left">
+              <MapPinOff size={14} />
+              <span>Belum Dipetakan</span>
+            </span>
+            <span className="unplaced-queue-banner__count">{unplacedCount}</span>
+          </button>
+        )}
+
         <div className="search-box">
           <Search size={15} className="search-box__icon" />
           <input
@@ -198,10 +230,13 @@ export function AssetSidebar({
           id="select-placement-filter"
           className="select-field"
           value={placementFilter}
-          onChange={(e) => setPlacementFilter(e.target.value as StoragePlacement | 'ALL')}
+          onChange={(e) =>
+            setPlacementFilter(e.target.value as StoragePlacement | 'ALL' | 'UNPLACED')
+          }
           aria-label="Filter posisi penyimpanan aset"
         >
           <option value="ALL">Semua Posisi Simpan (Permukaan, Laci, Lemari)</option>
+          <option value="UNPLACED">Belum Dipetakan ({unplacedCount})</option>
           {PLACEMENT_LIST.map((pl) => (
             <option key={pl} value={pl}>
               {PLACEMENT_META[pl].label}
@@ -263,7 +298,7 @@ export function AssetSidebar({
             const parentAsset = asset.parentAssetId ? assetById.get(asset.parentAssetId) : undefined;
 
             return (
-              <button
+              <div
                 key={asset.id}
                 id={`asset-item-${asset.id}`}
                 ref={(el) => {
@@ -273,14 +308,21 @@ export function AssetSidebar({
                     itemRefs.current.delete(asset.id);
                   }
                 }}
-                type="button"
                 role="listitem"
+                tabIndex={0}
                 className={`asset-card ${isSelected ? 'is-selected' : ''} ${
                   isHovered ? 'is-hovered' : ''
-                }`}
+                } ${asset.unplaced ? 'is-unplaced' : ''}`}
                 onClick={() => {
                   selectAsset(asset.id, true);
                   onCloseMobile();
+                }}
+                onKeyDown={(e) => {
+                  if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                    e.preventDefault();
+                    selectAsset(asset.id, true);
+                    onCloseMobile();
+                  }
                 }}
                 onMouseEnter={() => setHoveredAsset(asset.id)}
                 onMouseLeave={() => setHoveredAsset(null)}
@@ -289,10 +331,15 @@ export function AssetSidebar({
                   <span className="asset-card__code-wrap">
                     <span className="asset-card__dot" style={{ backgroundColor: meta.color }} />
                     <span className="asset-card__code">{asset.code}</span>
+                    {asset.unplaced && (
+                      <span className="unplaced-chip">Belum Dipetakan</span>
+                    )}
                     {childCount > 0 && (
-                      <span className="asset-card__children-badge" title={`Berisi ${childCount} aset tersimpan`}>
-                        <Archive size={10} />
-                        +{childCount} isi
+                      <span
+                        className="asset-card__children-badge"
+                        title={`Berisi ${childCount} aset tersimpan`}
+                      >
+                        <Archive size={10} />+{childCount} isi
                       </span>
                     )}
                   </span>
@@ -326,11 +373,27 @@ export function AssetSidebar({
                   <span className="asset-card__sub-text">
                     {asset.category} · {asset.brand}
                   </span>
-                  <span className="asset-card__coords">
-                    [{asset.position[0].toFixed(1)}, {asset.position[2].toFixed(1)}]
-                  </span>
+                  {asset.unplaced ? (
+                    <button
+                      id={`btn-place-asset-${asset.id}`}
+                      type="button"
+                      className="asset-card__place-btn"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        startPlaceExistingAsset(asset.id);
+                        onCloseMobile();
+                      }}
+                    >
+                      <MapPinPlus size={12} />
+                      <span>Taruh di 3D</span>
+                    </button>
+                  ) : (
+                    <span className="asset-card__coords">
+                      [{asset.position[0].toFixed(1)}, {asset.position[2].toFixed(1)}]
+                    </span>
+                  )}
                 </div>
-              </button>
+              </div>
             );
           })
         )}

@@ -42,7 +42,7 @@ interface AssetStoreState {
   searchQuery: string;
   categoryFilter: string;
   statusFilter: AssetStatus | 'ALL';
-  placementFilter: StoragePlacement | 'ALL';
+  placementFilter: StoragePlacement | 'ALL' | 'UNPLACED';
   interactionMode: InteractionMode;
   pendingPlacement: Vec3 | null;
   pendingParentAssetId: string | null;
@@ -85,10 +85,12 @@ interface AssetStoreState {
   setSearchQuery: (query: string) => void;
   setCategoryFilter: (category: string) => void;
   setStatusFilter: (status: AssetStatus | 'ALL') => void;
-  setPlacementFilter: (placement: StoragePlacement | 'ALL') => void;
+  setPlacementFilter: (placement: StoragePlacement | 'ALL' | 'UNPLACED') => void;
   togglePlaceMode: () => void;
   startPlaceWithModel: (shape: Builtin3DShape) => void;
+  startPlaceExistingAsset: (assetId: string) => void;
   startRepositionMode: () => void;
+  unplaceAsset: (assetId: string) => void;
   startAddInsideAsset: (parentAssetId: string, defaultPlacement?: StoragePlacement) => void;
   cancelInteractionMode: () => void;
   setPendingPlacement: (position: Vec3 | null) => void;
@@ -305,17 +307,32 @@ export const useAssetStore = create<AssetStoreState>()(
         if (initialRoomAssets && initialRoomAssets.length > 0) {
           const halfW = newRoom.width / 2 - 0.4;
           const halfL = newRoom.length / 2 - 0.4;
-          const outOfBounds = initialRoomAssets.some(
-            (a) => Math.abs(a.position[0]) > halfW || Math.abs(a.position[2]) > halfL
-          );
+          const placedIndices: number[] = [];
+          initialRoomAssets.forEach((a, idx) => {
+            if (!a.unplaced) placedIndices.push(idx);
+          });
+          const outOfBounds = placedIndices.some((idx) => {
+            const a = initialRoomAssets[idx];
+            return Math.abs(a.position[0]) > halfW || Math.abs(a.position[2]) > halfL;
+          });
           const fallbackPos = outOfBounds
-            ? generateSpacedPositions(initialRoomAssets.length, newRoom.width, newRoom.length)
+            ? generateSpacedPositions(placedIndices.length, newRoom.width, newRoom.length)
             : null;
-          const positioned = initialRoomAssets.map((a, idx) =>
-            fallbackPos ? { ...a, position: fallbackPos[idx] } : a
-          );
+          const placedPosMap = new Map<number, Vec3>();
+          if (fallbackPos) {
+            placedIndices.forEach((origIdx, i) => {
+              placedPosMap.set(origIdx, fallbackPos[i]);
+            });
+          }
+          const positioned = initialRoomAssets.map((a, idx) => {
+            if (a.unplaced) return a;
+            const nextPos = placedPosMap.get(idx);
+            return nextPos ? { ...a, position: nextPos } : a;
+          });
           addedAssets = makeUniqueAssetsForRoom(state.assets, positioned, newRoom.id);
         }
+
+        const unplacedAdded = addedAssets.filter((a) => a.unplaced).length;
 
         const nextCategories =
           addedAssets.length > 0
@@ -348,7 +365,9 @@ export const useAssetStore = create<AssetStoreState>()(
             id: ++toastCounter,
             message:
               addedAssets.length > 0
-                ? `Ruangan "${newRoom.name}" dibuat dengan ${addedAssets.length} aset.`
+                ? unplacedAdded > 0
+                  ? `Ruangan "${newRoom.name}" dibuat (${addedAssets.length} aset, ${unplacedAdded} masuk antrean Belum Dipetakan).`
+                  : `Ruangan "${newRoom.name}" dibuat dengan ${addedAssets.length} aset.`
                 : `Ruangan "${newRoom.name}" berhasil ditambahkan.`,
             tone: 'success',
           },
@@ -597,9 +616,10 @@ export const useAssetStore = create<AssetStoreState>()(
         const asset = get().assets.find((a) => a.id === id);
         if (!asset) return;
 
-        const nextGoal = focusCamera
-          ? { ...computeFocusCameraForPosition(asset.position), requestId: ++cameraRequestCounter }
-          : get().cameraGoal;
+        const nextGoal =
+          focusCamera && !asset.unplaced
+            ? { ...computeFocusCameraForPosition(asset.position), requestId: ++cameraRequestCounter }
+            : get().cameraGoal;
 
         set({
           activeRoomId: asset.roomId,
@@ -733,9 +753,52 @@ export const useAssetStore = create<AssetStoreState>()(
         });
       },
 
+      startPlaceExistingAsset: (assetId) => {
+        const asset = get().assets.find((a) => a.id === assetId);
+        if (!asset) return;
+        set({
+          activeRoomId: asset.roomId,
+          selectedAssetId: asset.id,
+          interactionMode: 'reposition',
+          pendingPlacement: null,
+          pendingParentAssetId: null,
+          pendingDefaultPlacement: asset.placement ?? 'surface',
+          pendingDefaultShape: 'none',
+          toast: {
+            id: ++toastCounter,
+            message: `Klik lantai, meja, atau lemari di 3D untuk menaruh "${asset.name}".`,
+            tone: 'info',
+          },
+        });
+      },
+
       startRepositionMode: () => {
         if (!get().selectedAssetId) return;
         set({ interactionMode: 'reposition', pendingPlacement: null });
+      },
+
+      unplaceAsset: (assetId) => {
+        const target = get().assets.find((a) => a.id === assetId);
+        if (!target) return;
+        set((state) => ({
+          assets: state.assets.map((a) => {
+            if (a.id === assetId) {
+              return { ...a, unplaced: true, parentAssetId: undefined };
+            }
+            if (a.parentAssetId === assetId) {
+              return { ...a, parentAssetId: undefined };
+            }
+            return a;
+          }),
+          interactionMode: 'view',
+          pendingPlacement: null,
+          pendingParentAssetId: null,
+          toast: {
+            id: ++toastCounter,
+            message: `"${target.name}" dipindahkan ke antrean Belum Dipetakan.`,
+            tone: 'info',
+          },
+        }));
       },
 
       startAddInsideAsset: (parentAssetId, defaultPlacement) => {
@@ -791,13 +854,17 @@ export const useAssetStore = create<AssetStoreState>()(
           pendingParentAssetId: null,
           pendingDefaultPlacement: 'surface',
           pendingDefaultShape: 'none',
-          cameraGoal: {
-            ...computeFocusCameraForPosition(newAsset.position),
-            requestId: ++cameraRequestCounter,
-          },
+          cameraGoal: newAsset.unplaced
+            ? state.cameraGoal
+            : {
+                ...computeFocusCameraForPosition(newAsset.position),
+                requestId: ++cameraRequestCounter,
+              },
           toast: {
             id: ++toastCounter,
-            message: `Aset "${newAsset.name}" berhasil ditambahkan ke peta 3D.`,
+            message: newAsset.unplaced
+              ? `Aset "${newAsset.name}" ditambahkan ke antrean Belum Dipetakan.`
+              : `Aset "${newAsset.name}" berhasil ditambahkan ke peta 3D.`,
             tone: 'success',
           },
         });
@@ -806,9 +873,29 @@ export const useAssetStore = create<AssetStoreState>()(
 
       updateAsset: (id, patch, options) => {
         set((state) => {
+          const prevTarget = state.assets.find((a) => a.id === id);
+          const placesAsset =
+            patch.unplaced !== true &&
+            (patch.position !== undefined || Boolean(patch.parentAssetId));
+          let placedName: string | null = null;
+
           const updatedAssets = state.assets.map((asset) => {
             if (asset.id === id) {
-              return { ...asset, ...patch };
+              const nextUnplaced =
+                patch.unplaced === true
+                  ? true
+                  : placesAsset || patch.unplaced === false
+                    ? undefined
+                    : asset.unplaced;
+              const nextAsset: AssetItem = {
+                ...asset,
+                ...patch,
+                unplaced: nextUnplaced,
+              };
+              if (prevTarget?.unplaced && !nextAsset.unplaced) {
+                placedName = nextAsset.name;
+              }
+              return nextAsset;
             }
             if (asset.parentAssetId === id && (patch.position || patch.roomId)) {
               return {
@@ -835,7 +922,9 @@ export const useAssetStore = create<AssetStoreState>()(
               : {
                   toast: {
                     id: ++toastCounter,
-                    message: 'Perubahan aset berhasil disimpan.',
+                    message: placedName
+                      ? `Aset "${placedName}" berhasil dipetakan di 3D.`
+                      : 'Perubahan aset berhasil disimpan.',
                     tone: 'success',
                   },
                 }),
@@ -868,6 +957,7 @@ export const useAssetStore = create<AssetStoreState>()(
             : state.assets;
 
         const prepared = makeUniqueAssetsForRoom(retainedAssets, incoming, roomId);
+        const unplacedCount = prepared.filter((a) => a.unplaced).length;
         const nextCategories = mergeCategoryNames(state.categories, prepared);
         const cam = getRoomDefaultCamera(room);
 
@@ -892,9 +982,11 @@ export const useAssetStore = create<AssetStoreState>()(
           toast: {
             id: ++toastCounter,
             message:
-              mode === 'replace'
-                ? `${prepared.length} aset berhasil dimuat ke ruangan "${room.name}".`
-                : `${prepared.length} aset ditambahkan ke ruangan "${room.name}".`,
+              unplacedCount > 0
+                ? `${prepared.length} aset dimuat ke "${room.name}" (${unplacedCount} masuk antrean Belum Dipetakan).`
+                : mode === 'replace'
+                  ? `${prepared.length} aset berhasil dimuat ke ruangan "${room.name}".`
+                  : `${prepared.length} aset ditambahkan ke ruangan "${room.name}".`,
             tone: 'success',
           },
         });

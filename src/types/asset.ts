@@ -455,6 +455,7 @@ export interface AssetItem {
   placement?: StoragePlacement;
   storageDetail?: string;
   parentAssetId?: string;
+  unplaced?: boolean;
 }
 
 export type AppView = 'hero' | 'map' | 'master' | 'settings';

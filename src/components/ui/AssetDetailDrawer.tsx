@@ -5,11 +5,14 @@ import {
   Crosshair,
   Focus,
   MapPin,
+  MapPinOff,
+  MapPinPlus,
   Plus,
   RotateCcw,
   RotateCw,
   Save,
   Trash2,
+  Undo2,
   Upload,
   X,
 } from 'lucide-react';
@@ -140,7 +143,9 @@ function AssetDetailForm({
   const interactionMode = useAssetStore((s) => s.interactionMode);
   const selectAsset = useAssetStore((s) => s.selectAsset);
   const focusOnPosition = useAssetStore((s) => s.focusOnPosition);
+  const startPlaceExistingAsset = useAssetStore((s) => s.startPlaceExistingAsset);
   const startRepositionMode = useAssetStore((s) => s.startRepositionMode);
+  const unplaceAsset = useAssetStore((s) => s.unplaceAsset);
   const startAddInsideAsset = useAssetStore((s) => s.startAddInsideAsset);
   const cancelInteractionMode = useAssetStore((s) => s.cancelInteractionMode);
   const addAsset = useAssetStore((s) => s.addAsset);
@@ -174,22 +179,27 @@ function AssetDetailForm({
     }));
   }
 
+  const isSelectedUnplaced = !isCreateMode && Boolean(selectedAsset?.unplaced);
+
   // Other items sharing this container or desk location (for Cluster / Container overview)
   const relatedAssets = useMemo(() => {
-    if (!selectedAsset) return [];
-    return getRelatedLocationAssets(selectedAsset, roomAssets);
+    if (!selectedAsset || selectedAsset.unplaced) return [];
+    return getRelatedLocationAssets(
+      selectedAsset,
+      roomAssets.filter((a) => !a.unplaced)
+    );
   }, [selectedAsset, roomAssets]);
 
-  // Root container candidates in the same room (exclude self and items that are themselves children)
+  // Root container candidates in the same room (exclude self, children, and unplaced items)
   const containerOptions = useMemo(() => {
     return roomAssets.filter(
-      (a) => a.id !== selectedAsset?.id && !a.parentAssetId
+      (a) => a.id !== selectedAsset?.id && !a.parentAssetId && !a.unplaced
     );
   }, [roomAssets, selectedAsset?.id]);
 
   // Anchor container id when user clicks "+ Tambah Isi di Sini"
   const containerAnchorId = useMemo(() => {
-    if (!selectedAsset) return null;
+    if (!selectedAsset || selectedAsset.unplaced) return null;
     return selectedAsset.parentAssetId ?? selectedAsset.id;
   }, [selectedAsset]);
 
@@ -286,6 +296,18 @@ function AssetDetailForm({
 
     const model3d = buildModel3d(draft);
 
+    const coordsChanged =
+      !selectedAsset ||
+      position[0] !== selectedAsset.position[0] ||
+      position[1] !== selectedAsset.position[1] ||
+      position[2] !== selectedAsset.position[2];
+
+    const keepUnplaced =
+      !isCreateMode &&
+      Boolean(selectedAsset?.unplaced) &&
+      !draft.parentAssetId &&
+      !coordsChanged;
+
     const payload = {
       code: draft.code.trim() || suggestedCode,
       name: trimmedName,
@@ -300,6 +322,7 @@ function AssetDetailForm({
       position,
       notes: draft.notes.trim(),
       model3d,
+      ...(keepUnplaced ? { unplaced: true } : { unplaced: undefined }),
     };
 
     if (isCreateMode) {
@@ -352,6 +375,39 @@ function AssetDetailForm({
       </div>
 
       <form id="form-asset-detail" className="detail-drawer__body" onSubmit={handleSubmit}>
+        {/* Unplaced Queue Notice & 1-Click Map CTA */}
+        {isSelectedUnplaced && selectedAsset && (
+          <div className="drawer-unplaced-box" role="status">
+            <div className="drawer-unplaced-box__head">
+              <MapPinOff size={15} />
+              <strong>Aset ini belum dipetakan di 3D</strong>
+            </div>
+            <p>
+              Klik tombol di bawah lalu klik lantai, meja, atau lemari di ruangan 3D untuk memasang
+              pinnya — atau pilih <strong>Wadah Induk</strong> di bawah jika disimpan dalam lemari.
+            </p>
+            <button
+              id="btn-place-unplaced-3d"
+              type="button"
+              className={`btn btn--full ${
+                interactionMode === 'reposition' ? 'btn--active-mode' : 'btn--primary'
+              }`}
+              onClick={() =>
+                interactionMode === 'reposition'
+                  ? cancelInteractionMode()
+                  : startPlaceExistingAsset(selectedAsset.id)
+              }
+            >
+              <MapPinPlus size={14} />
+              <span>
+                {interactionMode === 'reposition'
+                  ? 'Menunggu Klik di Ruangan 3D... (Batal)'
+                  : 'Taruh di Peta 3D'}
+              </span>
+            </button>
+          </div>
+        )}
+
         {/* Container / Cluster Contents Switcher */}
         {!isCreateMode && selectedAsset && relatedAssets.length > 1 && (
           <div className="container-contents" aria-label="Isi lokasi atau wadah ini">
@@ -490,7 +546,7 @@ function AssetDetailForm({
               <Archive size={13} />
               Posisi Penyimpanan & Wadah
             </span>
-            {!isCreateMode && selectedAsset && relatedAssets.length <= 1 && (
+            {!isCreateMode && selectedAsset && !selectedAsset.unplaced && relatedAssets.length <= 1 && (
               <button
                 id="btn-add-inside-single"
                 type="button"
@@ -693,17 +749,19 @@ function AssetDetailForm({
           <div className="coords-box__head">
             <span>Koordinat 3D (Meter)</span>
             {!isCreateMode && selectedAsset && (
-              <div style={{ display: 'flex', gap: '4px' }}>
-                <button
-                  id="btn-focus-asset"
-                  type="button"
-                  className="btn"
-                  style={{ height: '26px', padding: '0 8px', fontSize: '11px' }}
-                  onClick={() => focusOnPosition(selectedAsset.position)}
-                >
-                  <Focus size={12} />
-                  <span>Fokus</span>
-                </button>
+              <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+                {!isSelectedUnplaced && (
+                  <button
+                    id="btn-focus-asset"
+                    type="button"
+                    className="btn"
+                    style={{ height: '26px', padding: '0 8px', fontSize: '11px' }}
+                    onClick={() => focusOnPosition(selectedAsset.position)}
+                  >
+                    <Focus size={12} />
+                    <span>Fokus</span>
+                  </button>
+                )}
                 <button
                   id="btn-reposition-pin"
                   type="button"
@@ -712,12 +770,33 @@ function AssetDetailForm({
                   onClick={() =>
                     interactionMode === 'reposition'
                       ? cancelInteractionMode()
-                      : startRepositionMode()
+                      : isSelectedUnplaced
+                        ? startPlaceExistingAsset(selectedAsset.id)
+                        : startRepositionMode()
                   }
                 >
                   <Crosshair size={12} />
-                  <span>{interactionMode === 'reposition' ? 'Klik 3D...' : 'Pindah di 3D'}</span>
+                  <span>
+                    {interactionMode === 'reposition'
+                      ? 'Klik 3D...'
+                      : isSelectedUnplaced
+                        ? 'Taruh di 3D'
+                        : 'Pindah di 3D'}
+                  </span>
                 </button>
+                {!isSelectedUnplaced && (
+                  <button
+                    id="btn-unplace-asset"
+                    type="button"
+                    className="btn"
+                    style={{ height: '26px', padding: '0 8px', fontSize: '11px' }}
+                    title="Cabut pin dari 3D dan kembalikan ke antrean Belum Dipetakan"
+                    onClick={() => unplaceAsset(selectedAsset.id)}
+                  >
+                    <Undo2 size={12} />
+                    <span>Tarik ke Antrean</span>
+                  </button>
+                )}
               </div>
             )}
           </div>

@@ -46,6 +46,7 @@ interface AssetRow {
   storage_detail: string | null;
   parent_asset_id: string | null;
   model_3d: AssetModel3D | null;
+  unplaced?: boolean | null;
 }
 
 function toRoomRow(room: RoomConfig): RoomRow {
@@ -120,6 +121,7 @@ function toAssetRow(asset: AssetItem): AssetRow {
     storage_detail: asset.storageDetail ?? null,
     parent_asset_id: asset.parentAssetId ?? null,
     model_3d: asset.model3d ?? null,
+    unplaced: Boolean(asset.unplaced),
   };
 }
 
@@ -152,6 +154,7 @@ function fromAssetRow(row: AssetRow): AssetItem {
     ...(row.storage_detail ? { storageDetail: row.storage_detail } : {}),
     ...(row.parent_asset_id ? { parentAssetId: row.parent_asset_id } : {}),
     ...(row.model_3d ? { model3d: row.model_3d } : {}),
+    ...(row.unplaced ? { unplaced: true } : {}),
   };
 }
 
