@@ -14,8 +14,9 @@ Aplikasi pemetaan aset kantor 3D interaktif berbasis **Vite, React, TypeScript, 
   - **Master Aset**: kelola seluruh inventaris lintas ruangan, pencarian ID KIB/nama/laci/lemari, upload Excel KIR / CSV, ekspor CSV, dan lompat langsung ke posisi 3D.
   - **Master Kategori**: tambah, edit (otomatis memperbarui aset terkait), dan hapus kategori inventaris lengkap dengan *prefix kode*, model `.glb` default, serta upload/ekspor Excel/CSV.
   - **Katalog `.glb`**: pratinjau turntable 360° untuk seluruh 23 model `.glb`, tombol unduh file `.glb`, dan tombol **Pasang di Peta 3D**.
-- **Landing Page (`Beranda`) Interaktif**:
-  - Pratinjau 3D turntable langsung di hero, metrik ruang kerja real-time, katalog 23 model `.glb` + unduh `office.glb`, serta navigasi cepat ke **Peta 3D** dan **Master Data**.
+- **Hero Page (`Beranda`) Standalone & Menu Pengaturan Terpisah (`Pengaturan`)**:
+  - **Beranda (`#/`)**: tampilan *full-viewport hero* yang bersih dengan pratinjau turntable 3D interaktif, metrik ruang kerja real-time, serta navigasi cepat ke **Peta 3D**, **Master Data**, dan **Pengaturan** dengan transisi halus.
+  - **Pengaturan (`#/pengaturan`)**: seluruh pengaturan ruangan 3D (tambah/edit/hapus ruangan & unduh `office.glb`), preferensi tampilan 3D (sumber `office.glb` vs prosedural, Mode X-Ray, Label Pin, Reset Kamera), Impor Excel KIR / Ekspor CSV & Cadangan JSON, serta ringkasan penyimpanan lokal & Reset Data Awal.
 
 ## Menjalankan Proyek
 ```bash

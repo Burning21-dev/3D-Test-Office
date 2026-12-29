@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { AlertCircle, CheckCircle2, RotateCcw, X } from 'lucide-react';
 import { OfficeCanvas } from './components/scene/OfficeCanvas';
 import { TopBar } from './components/ui/TopBar';
@@ -6,8 +6,9 @@ import { AssetSidebar } from './components/ui/AssetSidebar';
 import { AssetDetailDrawer } from './components/ui/AssetDetailDrawer';
 import { ImportConfirmModal, type ImportDecision } from './components/ui/ImportConfirmModal';
 import { RoomModal } from './components/ui/RoomModal';
-import { LandingPage } from './components/ui/LandingPage';
+import { HeroPage } from './components/ui/HeroPage';
 import { MasterDataView } from './components/ui/MasterDataView';
+import { SettingsView } from './components/ui/SettingsView';
 import { useAssetStore } from './store/useAssetStore';
 import { parseImportFile, type ParsedImportPayload } from './utils/assetIO';
 import {
@@ -30,6 +31,9 @@ function parseRouteFromHash(): { view: AppView; masterTab: MasterTab } {
   if (hash === '/peta' || hash.startsWith('/peta/')) {
     return { view: 'map', masterTab: 'assets' };
   }
+  if (hash === '/pengaturan' || hash.startsWith('/pengaturan/')) {
+    return { view: 'settings', masterTab: 'assets' };
+  }
   if (hash === '/master/katalog') {
     return { view: 'master', masterTab: 'catalog3d' };
   }
@@ -39,11 +43,12 @@ function parseRouteFromHash(): { view: AppView; masterTab: MasterTab } {
   if (hash === '/master' || hash.startsWith('/master/')) {
     return { view: 'master', masterTab: 'assets' };
   }
-  return { view: 'landing', masterTab: 'assets' };
+  return { view: 'hero', masterTab: 'assets' };
 }
 
 function hashForRoute(view: AppView, masterTab?: MasterTab): string {
   if (view === 'map') return '#/peta';
+  if (view === 'settings') return '#/pengaturan';
   if (view === 'master') {
     if (masterTab === 'catalog3d') return '#/master/katalog';
     if (masterTab === 'categories') return '#/master/kategori';
@@ -57,6 +62,7 @@ export function App() {
   const [activeView, setActiveView] = useState<AppView>(initialRoute.view);
   const [masterInitialTab, setMasterInitialTab] = useState<MasterTab>(initialRoute.masterTab);
   const [masterMountNonce, setMasterMountNonce] = useState(0);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const rooms = useAssetStore((s) => s.rooms);
   const activeRoomId = useAssetStore((s) => s.activeRoomId);
@@ -70,6 +76,7 @@ export function App() {
   const interactionMode = useAssetStore((s) => s.interactionMode);
   const toast = useAssetStore((s) => s.toast);
 
+  const setActiveRoom = useAssetStore((s) => s.setActiveRoom);
   const selectAsset = useAssetStore((s) => s.selectAsset);
   const startPlaceWithModel = useAssetStore((s) => s.startPlaceWithModel);
   const cancelInteractionMode = useAssetStore((s) => s.cancelInteractionMode);
@@ -83,7 +90,9 @@ export function App() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [pendingImport, setPendingImport] = useState<PendingImport | null>(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
-  const [roomModalState, setRoomModalState] = useState<'create' | 'edit' | null>(null);
+  const [roomModalState, setRoomModalState] = useState<
+    { mode: 'create' } | { mode: 'edit'; roomId: string } | null
+  >(null);
 
   const navigate = useCallback((view: AppView, masterTab?: MasterTab) => {
     setActiveView(view);
@@ -165,7 +174,6 @@ export function App() {
     selectAsset,
   ]);
 
-  // Combine Master Categories with any categories present on assets
   const sidebarCategories = useMemo(() => {
     const unique = Array.from(
       new Set([
@@ -213,7 +221,6 @@ export function App() {
     });
   }, [activeRoomAssets, searchQuery, categoryFilter, statusFilter, placementFilter]);
 
-  // Keep selected pin visible in 3D if it belongs to the active room
   const visible3DAssets = useMemo(() => {
     if (!selectedAssetId) return filteredAssets;
     const alreadyVisible = filteredAssets.some((a) => a.id === selectedAssetId);
@@ -232,6 +239,18 @@ export function App() {
       showToast(message, 'error');
     }
   };
+
+  const handleGlobalFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      void handleSelectImportFile(file);
+    }
+    e.target.value = '';
+  };
+
+  const triggerImportFilePicker = useCallback(() => {
+    fileInputRef.current?.click();
+  }, []);
 
   const handleConfirmImport = (decision: ImportDecision) => {
     if (!pendingImport) return;
@@ -265,17 +284,20 @@ export function App() {
     setConfirmingReset(false);
   };
 
-  const triggerTopBarImport = () => {
-    const input = document.getElementById('input-import-file') as HTMLInputElement | null;
-    input?.click();
-  };
-
   const handleOpenAssetIn3D = useCallback(
     (assetId: string) => {
       selectAsset(assetId, true);
       navigate('map');
     },
     [selectAsset, navigate]
+  );
+
+  const handleOpenRoomIn3D = useCallback(
+    (roomId: string) => {
+      setActiveRoom(roomId);
+      navigate('map');
+    },
+    [setActiveRoom, navigate]
   );
 
   const handlePlaceGlbIn3D = useCallback(
@@ -287,82 +309,98 @@ export function App() {
     [startPlaceWithModel, navigate, showToast]
   );
 
-  if (activeView === 'landing') {
-    return (
-      <>
-        <LandingPage
+  const editingRoom =
+    roomModalState?.mode === 'edit'
+      ? rooms.find((r) => r.id === roomModalState.roomId) ?? activeRoom
+      : undefined;
+
+  return (
+    <>
+      {/* Shared hidden Excel/CSV/JSON file input accessible across Peta 3D, Master Data & Pengaturan */}
+      <input
+        ref={fileInputRef}
+        id="input-import-file"
+        type="file"
+        accept=".xlsx,.xls,.csv,.json"
+        style={{ display: 'none' }}
+        onChange={handleGlobalFileChange}
+      />
+
+      {activeView === 'hero' ? (
+        <HeroPage
           totalAssets={assets.length}
           totalRooms={rooms.length}
           totalCategories={masterCategories.length}
+          activeRoomName={activeRoom.name}
           onNavigate={navigate}
           onPlaceGlbIn3D={handlePlaceGlbIn3D}
         />
-
-        {toast && (
-          <div
-            className={`toast ${toast.tone === 'error' ? 'toast--error' : ''}`}
-            role="status"
-            aria-live="polite"
-          >
-            {toast.tone === 'error' ? <AlertCircle size={15} /> : <CheckCircle2 size={15} />}
-            <span>{toast.message}</span>
-          </div>
-        )}
-      </>
-    );
-  }
-
-  return (
-    <div className="app-shell">
-      <TopBar
-        activeView={activeView}
-        onNavigate={(view) => navigate(view)}
-        rooms={rooms}
-        categories={masterCategories}
-        activeRoom={activeRoom}
-        activeRoomAssets={activeRoomAssets}
-        allAssets={assets}
-        mobileSidebarOpen={mobileSidebarOpen}
-        onToggleMobileSidebar={() => setMobileSidebarOpen((v) => !v)}
-        onOpenCreateRoom={() => setRoomModalState('create')}
-        onOpenEditRoom={() => setRoomModalState('edit')}
-        onSelectImportFile={handleSelectImportFile}
-        onRequestResetDefaults={() => setConfirmingReset(true)}
-      />
-
-      {activeView === 'master' ? (
-        <MasterDataView
-          key={`master-${masterInitialTab}-${masterMountNonce}`}
-          initialTab={masterInitialTab}
-          onOpenAssetIn3D={handleOpenAssetIn3D}
-          onPlaceGlbIn3D={handlePlaceGlbIn3D}
-          onTriggerAssetExcelImport={triggerTopBarImport}
-        />
       ) : (
-        <main className="app-body">
-          <AssetSidebar
+        <div className="app-shell">
+          <TopBar
+            activeView={activeView}
+            onNavigate={(view) => navigate(view)}
+            rooms={rooms}
+            categoriesCount={masterCategories.length}
             activeRoom={activeRoom}
-            allAssets={activeRoomAssets}
-            filteredAssets={filteredAssets}
-            categories={sidebarCategories}
-            mobileOpen={mobileSidebarOpen}
-            onCloseMobile={() => setMobileSidebarOpen(false)}
-            onTriggerImportForRoom={triggerTopBarImport}
+            allAssets={assets}
+            mobileSidebarOpen={mobileSidebarOpen}
+            onToggleMobileSidebar={() => setMobileSidebarOpen((v) => !v)}
+            onOpenCreateRoom={() => setRoomModalState({ mode: 'create' })}
+            onTriggerImportFile={triggerImportFilePicker}
           />
 
-          <OfficeCanvas activeRoom={activeRoom} visibleAssets={visible3DAssets} />
+          {activeView === 'master' && (
+            <MasterDataView
+              key={`master-${masterInitialTab}-${masterMountNonce}`}
+              initialTab={masterInitialTab}
+              onOpenAssetIn3D={handleOpenAssetIn3D}
+              onPlaceGlbIn3D={handlePlaceGlbIn3D}
+              onTriggerAssetExcelImport={triggerImportFilePicker}
+            />
+          )}
 
-          <AssetDetailDrawer categories={allCategories} />
-        </main>
+          {activeView === 'settings' && (
+            <SettingsView
+              activeRoom={activeRoom}
+              activeRoomAssetsCount={activeRoomAssets.length}
+              onOpenCreateRoom={() => setRoomModalState({ mode: 'create' })}
+              onOpenEditRoom={(roomId) => setRoomModalState({ mode: 'edit', roomId })}
+              onOpenRoomIn3D={handleOpenRoomIn3D}
+              onTriggerImportFile={triggerImportFilePicker}
+              onRequestResetDefaults={() => setConfirmingReset(true)}
+            />
+          )}
+
+          {activeView === 'map' && (
+            <main key="view-map" className="app-body view-enter">
+              <AssetSidebar
+                activeRoom={activeRoom}
+                allAssets={activeRoomAssets}
+                filteredAssets={filteredAssets}
+                categories={sidebarCategories}
+                mobileOpen={mobileSidebarOpen}
+                onCloseMobile={() => setMobileSidebarOpen(false)}
+                onTriggerImportForRoom={triggerImportFilePicker}
+              />
+
+              <OfficeCanvas activeRoom={activeRoom} visibleAssets={visible3DAssets} />
+
+              <AssetDetailDrawer categories={allCategories} />
+            </main>
+          )}
+        </div>
       )}
 
       {roomModalState && (
         <RoomModal
-          key={roomModalState === 'edit' ? `edit-${activeRoom.id}` : 'create-room'}
-          mode={roomModalState}
-          room={roomModalState === 'edit' ? activeRoom : undefined}
+          key={
+            roomModalState.mode === 'edit' ? `edit-${roomModalState.roomId}` : 'create-room'
+          }
+          mode={roomModalState.mode}
+          room={editingRoom}
           canDelete={rooms.length > 1}
-          roomAssetCount={activeRoomAssets.length}
+          roomAssetCount={editingRoom ? (assetCountByRoom[editingRoom.id] ?? 0) : 0}
           onClose={() => setRoomModalState(null)}
         />
       )}
@@ -435,7 +473,7 @@ export function App() {
           <span>{toast.message}</span>
         </div>
       )}
-    </div>
+    </>
   );
 }
 

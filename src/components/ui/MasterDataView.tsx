@@ -303,11 +303,11 @@ export function MasterDataView({
   }, [assets, assetModalDraft]);
 
   return (
-    <section className="master-view" aria-label="Workspace Master Data">
+    <section className="master-view view-enter" aria-label="Workspace Master Data">
       <div className="master-view__inner">
         <div className="master-header">
           <div>
-            <h2 className="master-header__title">Master Data Inventaris & Katalog 3D</h2>
+            <h2 className="master-header__title">Master Data Inventaris &amp; Katalog 3D</h2>
             <p className="master-header__sub">
               Kelola data aset lintas ruangan, kategori inventaris, dan katalog model 3D .glb
               secara leluasa lengkap dengan impor &amp; ekspor Excel/CSV.
@@ -353,7 +353,7 @@ export function MasterDataView({
 
         {/* ==================== TAB 1: MASTER ASET ==================== */}
         {activeTab === 'assets' && (
-          <div className="master-panel">
+          <div key="tab-assets" className="master-panel tab-panel-animate">
             <div className="master-toolbar">
               <div className="master-toolbar__filters">
                 <div className="search-box" style={{ minWidth: '220px', flex: 1 }}>
@@ -586,7 +586,7 @@ export function MasterDataView({
 
         {/* ==================== TAB 2: MASTER KATEGORI ==================== */}
         {activeTab === 'categories' && (
-          <div className="master-cat-layout">
+          <div key="tab-categories" className="master-cat-layout tab-panel-animate">
             <form className="master-cat-form" onSubmit={handleSubmitCategory}>
               <div className="master-cat-form__head">
                 <h3>{editingCatId ? 'Edit Kategori' : 'Tambah Kategori Baru'}</h3>
@@ -782,7 +782,7 @@ export function MasterDataView({
 
         {/* ==================== TAB 3: KATALOG MODEL 3D (.GLB) ==================== */}
         {activeTab === 'catalog3d' && (
-          <div className="catalog3d-layout">
+          <div key="tab-catalog3d" className="catalog3d-layout tab-panel-animate">
             <div className="catalog3d-preview-card">
               <div className="catalog3d-preview-card__head">
                 <div>

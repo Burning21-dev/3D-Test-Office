@@ -457,7 +457,7 @@ export interface AssetItem {
   parentAssetId?: string;
 }
 
-export type AppView = 'landing' | 'map' | 'master';
+export type AppView = 'hero' | 'map' | 'master' | 'settings';
 
 export type InteractionMode = 'view' | 'place' | 'reposition';
 
