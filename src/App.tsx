@@ -9,6 +9,7 @@ import { RoomModal } from './components/ui/RoomModal';
 import { HeroPage } from './components/ui/HeroPage';
 import { MasterDataView } from './components/ui/MasterDataView';
 import { SettingsView } from './components/ui/SettingsView';
+import { useSupabaseAutoSync } from './hooks/useSupabaseAutoSync';
 import { useAssetStore } from './store/useAssetStore';
 import { parseImportFile, type ParsedImportPayload } from './utils/assetIO';
 import {
@@ -58,6 +59,8 @@ function hashForRoute(view: AppView, masterTab?: MasterTab): string {
 }
 
 export function App() {
+  useSupabaseAutoSync();
+
   const initialRoute = useMemo(() => parseRouteFromHash(), []);
   const [activeView, setActiveView] = useState<AppView>(initialRoute.view);
   const [masterInitialTab, setMasterInitialTab] = useState<MasterTab>(initialRoute.masterTab);

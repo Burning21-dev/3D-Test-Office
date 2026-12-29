@@ -32,6 +32,14 @@ export interface ToastMessage {
   tone: 'success' | 'info' | 'error';
 }
 
+export type CloudSyncStatus =
+  | 'local'
+  | 'idle'
+  | 'syncing'
+  | 'synced'
+  | 'schema_missing'
+  | 'error';
+
 interface AssetStoreState {
   rooms: RoomConfig[];
   activeRoomId: string;
@@ -54,6 +62,10 @@ interface AssetStoreState {
   glbAvailable: boolean;
   roomModelMode: 'auto' | 'procedural' | 'glb';
   toast: ToastMessage | null;
+  cloudSyncStatus: CloudSyncStatus;
+  cloudReady: boolean;
+  cloudLastSyncedAt: string | null;
+  cloudSyncError: string | null;
 
   // Room management
   setActiveRoom: (roomId: string) => void;
@@ -113,13 +125,24 @@ interface AssetStoreState {
     assets: AssetItem[],
     categories?: AssetCategory[]
   ) => void;
+  hydrateFromSupabase: (
+    rooms: RoomConfig[],
+    assets: AssetItem[],
+    categories?: AssetCategory[]
+  ) => void;
   resetToDefaultAssets: () => void;
 
-  // View settings & toast
+  // View settings, cloud sync & toast
   toggleShowAllLabels: () => void;
   toggleXrayMode: () => void;
   setGlbAvailable: (available: boolean) => void;
   setRoomModelMode: (mode: 'auto' | 'procedural' | 'glb') => void;
+  setCloudSyncState: (patch: {
+    cloudSyncStatus?: CloudSyncStatus;
+    cloudReady?: boolean;
+    cloudLastSyncedAt?: string | null;
+    cloudSyncError?: string | null;
+  }) => void;
   showToast: (message: string, tone?: 'success' | 'info' | 'error') => void;
   clearToast: () => void;
 }
@@ -270,6 +293,10 @@ export const useAssetStore = create<AssetStoreState>()(
       glbAvailable: false,
       roomModelMode: 'auto',
       toast: null,
+      cloudSyncStatus: 'idle',
+      cloudReady: false,
+      cloudLastSyncedAt: null,
+      cloudSyncError: null,
 
       setActiveRoom: (roomId) => {
         const room = get().rooms.find((r) => r.id === roomId);
@@ -1027,6 +1054,24 @@ export const useAssetStore = create<AssetStoreState>()(
         });
       },
 
+      hydrateFromSupabase: (rooms, assets, categories) => {
+        const state = get();
+        const validRooms = rooms.length > 0 ? rooms : [DEFAULT_MAIN_ROOM];
+        const nextActiveRoomId = validRooms.some((r) => r.id === state.activeRoomId)
+          ? state.activeRoomId
+          : validRooms[0].id;
+        const nextCategories = mergeCategoryNames(
+          categories && categories.length > 0 ? categories : DEFAULT_CATEGORIES,
+          assets
+        );
+        set({
+          rooms: validRooms,
+          activeRoomId: nextActiveRoomId,
+          categories: nextCategories,
+          assets,
+        });
+      },
+
       resetToDefaultAssets: () => {
         const cam = getRoomDefaultCamera(DEFAULT_MAIN_ROOM);
         set({
@@ -1064,6 +1109,8 @@ export const useAssetStore = create<AssetStoreState>()(
       setGlbAvailable: (available) => set({ glbAvailable: available }),
 
       setRoomModelMode: (mode) => set({ roomModelMode: mode }),
+
+      setCloudSyncState: (patch) => set((state) => ({ ...state, ...patch })),
 
       showToast: (message, tone = 'info') =>
         set({ toast: { id: ++toastCounter, message, tone } }),

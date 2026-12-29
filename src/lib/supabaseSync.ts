@@ -170,6 +170,37 @@ export interface SupabaseCounts {
   assets: number;
 }
 
+export function isSchemaMissingError(err: unknown): boolean {
+  const msg = (err instanceof Error ? err.message : String(err ?? '')).toLowerCase();
+  return (
+    msg.includes('pgrst205') ||
+    msg.includes('42p01') ||
+    msg.includes('does not exist') ||
+    msg.includes('could not find the table') ||
+    msg.includes('schema cache')
+  );
+}
+
+async function deleteStaleIds(
+  table: 'assets' | 'categories' | 'rooms',
+  keepIds: Set<string>
+): Promise<void> {
+  if (!supabase) return;
+  const { data, error } = await supabase.from(table).select('id');
+  if (error) throw new Error(`Gagal memeriksa data lama (${table}): ${error.message}`);
+
+  const staleIds = ((data ?? []) as Array<{ id: string }>)
+    .map((r) => r.id)
+    .filter((id) => !keepIds.has(id));
+
+  const chunkSize = 100;
+  for (let i = 0; i < staleIds.length; i += chunkSize) {
+    const chunk = staleIds.slice(i, i + chunkSize);
+    const { error: delErr } = await supabase.from(table).delete().in('id', chunk);
+    if (delErr) throw new Error(`Gagal menghapus data lama (${table}): ${delErr.message}`);
+  }
+}
+
 export async function fetchSupabaseCounts(): Promise<SupabaseCounts> {
   if (!supabase) throw new Error('Supabase belum dikonfigurasi (.env belum diisi).');
 
@@ -239,6 +270,11 @@ export async function pushWorkspaceToSupabase(
     const { error } = await supabase.from('assets').upsert(chunk, { onConflict: 'id' });
     if (error) throw new Error(`Gagal sinkronisasi aset: ${error.message}`);
   }
+
+  // 4. Remove rows deleted locally (in FK-safe order: assets -> categories -> rooms)
+  await deleteStaleIds('assets', new Set(snapshot.assets.map((a) => a.id)));
+  await deleteStaleIds('categories', new Set(snapshot.categories.map((c) => c.id)));
+  await deleteStaleIds('rooms', new Set(snapshot.rooms.map((r) => r.id)));
 
   return {
     rooms: snapshot.rooms.length,

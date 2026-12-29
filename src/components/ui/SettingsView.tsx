@@ -3,7 +3,9 @@ import {
   Box,
   Building2,
   Camera,
+  Check,
   Cloud,
+  Copy,
   Database,
   Download,
   FileSpreadsheet,
@@ -21,6 +23,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
+import schemaSqlRaw from '../../../supabase/schema.sql?raw';
 import { useAssetStore } from '../../store/useAssetStore';
 import {
   exportAssetsToCsv,
@@ -30,6 +33,7 @@ import {
 import { getSupabaseProjectHost, isSupabaseConfigured } from '../../lib/supabase';
 import {
   fetchSupabaseCounts,
+  isSchemaMissingError,
   pullWorkspaceFromSupabase,
   pushWorkspaceToSupabase,
   type SupabaseCounts,
@@ -75,7 +79,7 @@ const SECTION_NAV: Array<{
   {
     id: 'cloud',
     label: 'Supabase Cloud',
-    desc: 'Database PostgreSQL & sinkron',
+    desc: 'Database PostgreSQL & auto-sync',
     icon: Cloud,
   },
   {
@@ -102,9 +106,13 @@ export function SettingsView({
   const showAllLabels = useAssetStore((s) => s.showAllLabels);
   const glbAvailable = useAssetStore((s) => s.glbAvailable);
   const roomModelMode = useAssetStore((s) => s.roomModelMode);
+  const cloudSyncStatus = useAssetStore((s) => s.cloudSyncStatus);
+  const cloudLastSyncedAt = useAssetStore((s) => s.cloudLastSyncedAt);
+  const storeCloudError = useAssetStore((s) => s.cloudSyncError);
 
   const deleteRoom = useAssetStore((s) => s.deleteRoom);
   const restoreWorkspaceBackup = useAssetStore((s) => s.restoreWorkspaceBackup);
+  const setCloudSyncState = useAssetStore((s) => s.setCloudSyncState);
   const toggleXrayMode = useAssetStore((s) => s.toggleXrayMode);
   const toggleShowAllLabels = useAssetStore((s) => s.toggleShowAllLabels);
   const setRoomModelMode = useAssetStore((s) => s.setRoomModelMode);
@@ -116,7 +124,24 @@ export function SettingsView({
   const [cloudBusy, setCloudBusy] = useState(false);
   const [cloudCounts, setCloudCounts] = useState<SupabaseCounts | null>(null);
   const [cloudError, setCloudError] = useState<string | null>(null);
+  const [copiedSql, setCopiedSql] = useState(false);
   const supabaseHost = getSupabaseProjectHost();
+
+  const activeCloudError = cloudError ?? storeCloudError;
+  const isSchemaMissing =
+    cloudSyncStatus === 'schema_missing' ||
+    (activeCloudError ? isSchemaMissingError(activeCloudError) : false);
+
+  const handleCopySqlSchema = async () => {
+    try {
+      await navigator.clipboard.writeText(schemaSqlRaw);
+      setCopiedSql(true);
+      showToast('SQL schema berhasil disalin. Tempel di Supabase SQL Editor lalu klik Run.', 'success');
+      window.setTimeout(() => setCopiedSql(false), 2400);
+    } catch {
+      showToast('Gagal menyalin otomatis. Salin langsung dari kotak SQL di bawah.', 'error');
+    }
+  };
 
   const handleCheckCloud = async () => {
     setCloudBusy(true);
@@ -124,11 +149,28 @@ export function SettingsView({
     try {
       const counts = await fetchSupabaseCounts();
       setCloudCounts(counts);
-      showToast('Koneksi Supabase aktif & siap digunakan.', 'success');
+      setCloudSyncState({
+        cloudSyncStatus: 'synced',
+        cloudReady: true,
+        cloudLastSyncedAt: new Date().toISOString(),
+        cloudSyncError: null,
+      });
+      showToast('Koneksi Supabase aktif & auto-sync siap digunakan.', 'success');
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Gagal terhubung ke Supabase.';
+      const schemaMissing = isSchemaMissingError(err);
       setCloudError(msg);
-      showToast(msg, 'error');
+      setCloudSyncState({
+        cloudSyncStatus: schemaMissing ? 'schema_missing' : 'error',
+        cloudReady: false,
+        cloudSyncError: msg,
+      });
+      showToast(
+        schemaMissing
+          ? 'Koneksi Vercel ↔ Supabase aktif, tetapi tabel belum dibuat. Jalankan SQL Schema di Supabase.'
+          : msg,
+        'error'
+      );
     } finally {
       setCloudBusy(false);
     }
@@ -137,16 +179,29 @@ export function SettingsView({
   const handlePushToCloud = async () => {
     setCloudBusy(true);
     setCloudError(null);
+    setCloudSyncState({ cloudSyncStatus: 'syncing', cloudSyncError: null });
     try {
       const counts = await pushWorkspaceToSupabase({ rooms, categories, assets });
       setCloudCounts(counts);
+      setCloudSyncState({
+        cloudSyncStatus: 'synced',
+        cloudReady: true,
+        cloudLastSyncedAt: new Date().toISOString(),
+        cloudSyncError: null,
+      });
       showToast(
         `Berhasil mengirim ${counts.rooms} ruangan, ${counts.categories} kategori & ${counts.assets} aset ke Supabase.`,
         'success'
       );
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Gagal mengirim data ke Supabase.';
+      const schemaMissing = isSchemaMissingError(err);
       setCloudError(msg);
+      setCloudSyncState({
+        cloudSyncStatus: schemaMissing ? 'schema_missing' : 'error',
+        cloudReady: false,
+        cloudSyncError: msg,
+      });
       showToast(msg, 'error');
     } finally {
       setCloudBusy(false);
@@ -156,22 +211,42 @@ export function SettingsView({
   const handlePullFromCloud = async () => {
     setCloudBusy(true);
     setCloudError(null);
+    setCloudSyncState({ cloudSyncStatus: 'syncing', cloudSyncError: null });
     try {
       const snap = await pullWorkspaceFromSupabase();
       if (snap.rooms.length === 0) {
-        setCloudError('Database Supabase masih kosong. Klik "Kirim Data ke Supabase" terlebih dahulu.');
+        const emptyMsg =
+          'Database Supabase masih kosong. Klik "Kirim / Seed Data ke Supabase" terlebih dahulu.';
+        setCloudError(emptyMsg);
+        setCloudSyncState({ cloudSyncStatus: 'synced', cloudReady: true, cloudSyncError: null });
         showToast('Database Supabase masih kosong.', 'info');
         return;
       }
-      restoreWorkspaceBackup(snap.rooms, snap.assets, snap.categories.length > 0 ? snap.categories : undefined);
+      restoreWorkspaceBackup(
+        snap.rooms,
+        snap.assets,
+        snap.categories.length > 0 ? snap.categories : undefined
+      );
       setCloudCounts({
         rooms: snap.rooms.length,
         categories: snap.categories.length,
         assets: snap.assets.length,
       });
+      setCloudSyncState({
+        cloudSyncStatus: 'synced',
+        cloudReady: true,
+        cloudLastSyncedAt: new Date().toISOString(),
+        cloudSyncError: null,
+      });
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Gagal menarik data dari Supabase.';
+      const schemaMissing = isSchemaMissingError(err);
       setCloudError(msg);
+      setCloudSyncState({
+        cloudSyncStatus: schemaMissing ? 'schema_missing' : 'error',
+        cloudReady: false,
+        cloudSyncError: msg,
+      });
       showToast(msg, 'error');
     } finally {
       setCloudBusy(false);
@@ -623,30 +698,71 @@ export function SettingsView({
                       <h3>Koneksi Backend Supabase (PostgreSQL)</h3>
                       <p>
                         {isSupabaseConfigured
-                          ? `Terhubung ke project Supabase (${supabaseHost}). Gunakan tombol di bawah untuk sinkronisasi dua arah.`
+                          ? isSchemaMissing
+                            ? `Terhubung ke Supabase (${supabaseHost}), tetapi tabel belum dibuat. Salin & jalankan SQL Schema di bawah 1× di Supabase SQL Editor.`
+                            : `Terhubung ke Supabase (${supabaseHost}). Setiap perubahan aset, ruangan & kategori disinkronkan otomatis ke PostgreSQL.`
                           : 'Belum ada kredensial Supabase di environment (.env.local / Vercel). Aplikasi saat ini tetap berjalan aman dengan penyimpanan localStorage.'}
                       </p>
                     </div>
                     <span
                       className="status-badge"
                       style={
-                        isSupabaseConfigured
-                          ? { backgroundColor: '#ecfdf5', color: '#047857', borderColor: '#a7f3d0' }
-                          : { backgroundColor: '#fffbeb', color: '#b45309', borderColor: '#fde68a' }
+                        !isSupabaseConfigured
+                          ? { backgroundColor: '#fffbeb', color: '#b45309', borderColor: '#fde68a' }
+                          : isSchemaMissing || cloudSyncStatus === 'error'
+                            ? { backgroundColor: '#fef2f2', color: '#b91c1c', borderColor: '#fecaca' }
+                            : cloudSyncStatus === 'syncing'
+                              ? { backgroundColor: '#eff6ff', color: '#1d4ed8', borderColor: '#bfdbfe' }
+                              : { backgroundColor: '#ecfdf5', color: '#047857', borderColor: '#a7f3d0' }
                       }
                     >
-                      {isSupabaseConfigured ? 'Terkonfigurasi' : 'Mode Lokal'}
+                      {!isSupabaseConfigured
+                        ? 'Mode Lokal'
+                        : isSchemaMissing
+                          ? 'Perlu SQL Schema'
+                          : cloudSyncStatus === 'syncing'
+                            ? 'Menyinkronkan...'
+                            : cloudSyncStatus === 'error'
+                              ? 'Gangguan Koneksi'
+                              : 'Auto-Sync Aktif'}
                     </span>
                   </div>
 
-                  {cloudError && (
+                  {activeCloudError && (
                     <div className="modal-warning">
-                      <span>{cloudError}</span>
+                      <span>
+                        {isSchemaMissing
+                          ? 'Koneksi Vercel ↔ Supabase sudah aktif, namun tabel public.rooms / categories / assets belum tersedia. Jalankan SQL Schema di bawah pada Supabase Dashboard → SQL Editor, lalu klik "Kirim / Seed Data ke Supabase".'
+                          : activeCloudError}
+                      </span>
                     </div>
                   )}
 
                   {isSupabaseConfigured ? (
                     <>
+                      {cloudLastSyncedAt && !isSchemaMissing && (
+                        <div
+                          className="sheet-ready-note"
+                          style={{
+                            padding: '8px 10px',
+                            borderRadius: '6px',
+                            background: '#ecfdf8',
+                            border: '1px solid #99f6e4',
+                          }}
+                        >
+                          <span>
+                            Sinkronisasi otomatis aktif · Terakhir tersimpan ke cloud pukul{' '}
+                            <strong>
+                              {new Date(cloudLastSyncedAt).toLocaleTimeString('id-ID', {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                second: '2-digit',
+                              })}
+                            </strong>
+                          </span>
+                        </div>
+                      )}
+
                       {cloudCounts && (
                         <div className="settings-metrics">
                           <div className="settings-metric-box">
@@ -707,18 +823,16 @@ export function SettingsView({
                     </>
                   ) : (
                     <div className="import-target-box">
-                      <span className="import-target-box__label">Langkah Aktivasi Supabase (3 Menit):</span>
+                      <span className="import-target-box__label">
+                        Langkah Aktivasi Supabase (Vercel Native Integration / Lokal):
+                      </span>
                       <div style={{ fontSize: '12.5px', lineHeight: 1.65, color: 'var(--text-secondary)' }}>
                         <div>
-                          1. Buat project baru di <strong>supabase.com</strong>, lalu buka{' '}
-                          <strong>SQL Editor</strong> dan jalankan isi file{' '}
-                          <code>supabase/schema.sql</code>.
-                        </div>
-                        <div>
-                          2. Salin <strong>Project URL</strong> dan <strong>anon public key</strong>{' '}
-                          dari <em>Project Settings → API</em>, lalu tambahkan ke{' '}
-                          <strong>Vercel → Settings → Environment Variables</strong> (atau{' '}
-                          <code>.env.local</code>):
+                          1. Hubungkan <strong>Supabase</strong> langsung lewat{' '}
+                          <strong>Vercel → Storage / Integrations</strong> (otomatis menyuntikkan{' '}
+                          <code>NEXT_PUBLIC_SUPABASE_URL</code> &amp;{' '}
+                          <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code>), atau salin ke{' '}
+                          <code>.env.local</code>:
                         </div>
                         <pre
                           style={{
@@ -736,12 +850,55 @@ export function SettingsView({
 VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_KEY`}
                         </pre>
                         <div>
-                          3. Redeploy di Vercel, lalu buka kembali tab ini dan klik{' '}
-                          <strong>Kirim / Seed Data ke Supabase</strong>.
+                          2. Buka <strong>Supabase Dashboard → SQL Editor</strong> dan jalankan{' '}
+                          <code>supabase/schema.sql</code> di bawah, lalu redeploy Vercel.
                         </div>
                       </div>
                     </div>
                   )}
+
+                  {/* One-click SQL Schema copy box (always handy for initial setup & migration) */}
+                  <div className="import-target-box" style={{ marginTop: '4px' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '8px',
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <span className="import-target-box__label" style={{ marginBottom: 0 }}>
+                        SQL Schema Tabel (<code>supabase/schema.sql</code>)
+                      </span>
+                      <button
+                        id="btn-copy-supabase-sql"
+                        type="button"
+                        className="btn"
+                        style={{ height: '28px', padding: '0 10px', fontSize: '11.5px' }}
+                        onClick={() => void handleCopySqlSchema()}
+                      >
+                        {copiedSql ? <Check size={13} /> : <Copy size={13} />}
+                        <span>{copiedSql ? 'SQL Disalin!' : 'Salin SQL Schema'}</span>
+                      </button>
+                    </div>
+                    <pre
+                      style={{
+                        margin: '6px 0 0',
+                        padding: '10px 12px',
+                        borderRadius: '8px',
+                        background: '#141923',
+                        color: '#cbd5e1',
+                        fontFamily: 'var(--font-mono)',
+                        fontSize: '11px',
+                        maxHeight: '150px',
+                        overflow: 'auto',
+                        lineHeight: 1.5,
+                      }}
+                    >
+                      {schemaSqlRaw}
+                    </pre>
+                  </div>
                 </div>
               </div>
             )}
