@@ -244,7 +244,7 @@ export function App() {
       addRoom(
         {
           name: decision.roomName,
-          floorLabel: 'Lantai 1',
+          floorLabel: payload.suggestedFloorLabel || 'Lantai 1',
           template: decision.template,
           width: tplOpt?.defaultWidth ?? 8,
           length: tplOpt?.defaultLength ?? 9,
@@ -403,7 +403,7 @@ export function App() {
               <p>
                 Semua ruangan tambahan, kategori kustom, dan perubahan di browser (
                 <code>localStorage</code>) akan diganti kembali dengan{' '}
-                <strong>Ruang Kerja Utama</strong> beserta data awal dari{' '}
+                <strong>Ruang Subag Keuangan</strong> beserta data KIR awal dari{' '}
                 <code>src/data/assets.json</code>.
               </p>
             </div>

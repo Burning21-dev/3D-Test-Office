@@ -980,8 +980,8 @@ export const useAssetStore = create<AssetStoreState>()(
     }),
     {
       name: 'office-asset-map-storage-v1',
-      version: 3,
-      migrate: (persistedState: unknown) => {
+      version: 4,
+      migrate: (persistedState: unknown, version: number) => {
         const state = (persistedState ?? {}) as Partial<{
           rooms: RoomConfig[];
           activeRoomId: string;
@@ -989,6 +989,26 @@ export const useAssetStore = create<AssetStoreState>()(
           assets: Array<Partial<AssetItem> & { id: string }>;
           showAllLabels: boolean;
         }>;
+
+        // When upgrading from v1-v3 where only the legacy sample room (AST-001..AST-029) existed,
+        // automatically upgrade to the 79 real KIR assets for Ruang Subag Keuangan.
+        const isLegacySampleOnly =
+          version < 4 &&
+          (!Array.isArray(state.rooms) ||
+            (state.rooms.length === 1 && state.rooms[0]?.id === 'room-utama')) &&
+          (!Array.isArray(state.assets) ||
+            state.assets.every((a) => String(a.code ?? '').startsWith('AST-')));
+
+        if (isLegacySampleOnly) {
+          return {
+            rooms: [DEFAULT_MAIN_ROOM],
+            activeRoomId: DEFAULT_MAIN_ROOM.id,
+            categories: DEFAULT_CATEGORIES,
+            assets: DEFAULT_ASSETS,
+            showAllLabels: Boolean(state.showAllLabels),
+          };
+        }
+
         const rooms =
           Array.isArray(state.rooms) && state.rooms.length > 0
             ? state.rooms

@@ -26,16 +26,31 @@ interface LandingPageProps {
   onPlaceGlbIn3D: (shape: Builtin3DShape) => void;
 }
 
+const HERO_FEATURED_SHAPES: Builtin3DShape[] = [
+  'printer',
+  'ozonizer',
+  'scanner',
+  'pc',
+  'laptop',
+  'desk',
+  'chair',
+  'partisi',
+  'lemari_kayu',
+  'ups',
+  'mesin_ketik',
+  'kamera',
+];
+
 const FEATURES = [
   {
     icon: Layers,
     title: 'Multi-Ruangan & Mode X-Ray',
-    desc: 'Kelola banyak ruangan kantor dalam satu aplikasi. Aktifkan Mode X-Ray untuk memantau aset yang tersimpan di dalam laci, bawah meja, dan lemari arsip.',
+    desc: 'Kelola banyak ruangan kantor dalam satu aplikasi. Aktifkan Mode X-Ray untuk memantau aset di dalam laci, bawah meja, dan lemari arsip.',
   },
   {
     icon: Box,
-    title: '9 Model Aset 3D .glb Siap Pakai',
-    desc: 'Dilengkapi aset glTF 3D ringan untuk printer, meja, kursi, mesin ketik, hardisk eksternal, kamera, UPS, CPU, dan monitor — plus dukungan unggah .glb kustom.',
+    title: `${GLB_CATALOG_MODELS.length} Model Aset 3D .glb Lengkap`,
+    desc: 'Mencakup seluruh aset KIR: printer, scanner, ozonizer, PC AIO, laptop, meja, kursi, partisi, lemari sliding, kabinet atas, AC, dispenser, UPS, hingga roller blind.',
   },
   {
     icon: FolderKanban,
@@ -44,8 +59,8 @@ const FEATURES = [
   },
   {
     icon: FileSpreadsheet,
-    title: 'Sinkronisasi Excel, CSV & JSON',
-    desc: 'Unggah data inventaris per ruangan atau master kategori dari spreadsheet Excel/CSV, lalu ekspor laporan CSV dan cadangan penuh JSON kapan saja.',
+    title: 'Impor Otomatis Excel Format KIR',
+    desc: 'Unggah langsung file Kartu Inventaris Ruangan (KIR) Excel/CSV per ruangan — sistem otomatis membaca nama ruangan, ID KIB, kondisi, kategori & model .glb.',
   },
 ];
 
@@ -57,13 +72,13 @@ const WORKFLOW_STEPS = [
   },
   {
     num: '02',
-    title: 'Impor Excel atau Taruh Objek 3D',
-    desc: 'Unggah daftar inventaris dari Excel/CSV per ruangan, atau klik langsung lantai, meja, dan lemari untuk menaruh pin beserta model .glb.',
+    title: 'Impor Excel KIR atau Taruh Objek .glb',
+    desc: 'Unggah file Excel KIR / CSV per ruangan secara otomatis, atau klik langsung lantai, meja, dan lemari untuk menaruh pin beserta model .glb.',
   },
   {
     num: '03',
     title: 'Audit Visual, X-Ray & Ekspor',
-    desc: 'Cari aset berdasarkan kondisi atau lokasi penyimpanan, pantau isi lemari dengan Mode X-Ray, lalu unduh laporan CSV atau cadangan JSON.',
+    desc: 'Cari aset berdasarkan ID KIB, kondisi, atau lokasi penyimpanan, pantau isi lemari dengan Mode X-Ray, lalu unduh laporan CSV atau cadangan JSON.',
   },
 ];
 
@@ -78,6 +93,12 @@ export function LandingPage({
 
   const activeModel =
     GLB_CATALOG_MODELS.find((m) => m.shape === heroShape) ?? GLB_CATALOG_MODELS[0];
+
+  const heroChipModels = HERO_FEATURED_SHAPES.map((s) =>
+    GLB_CATALOG_MODELS.find((m) => m.shape === s)
+  ).filter((m): m is (typeof GLB_CATALOG_MODELS)[number] => Boolean(m));
+
+  const extraModelCount = Math.max(0, GLB_CATALOG_MODELS.length - heroChipModels.length);
 
   const scrollToSection = (id: string) => {
     const el = document.getElementById(id);
@@ -101,7 +122,7 @@ export function LandingPage({
             </span>
             <span className="landing-brand__text">
               <strong>Peta Aset Kantor 3D</strong>
-              <span>Inventaris Spasial & Master Data</span>
+              <span>Inventaris Spasial &amp; Master Data KIR</span>
             </span>
           </button>
 
@@ -110,7 +131,7 @@ export function LandingPage({
               Fitur Utama
             </button>
             <button type="button" onClick={() => scrollToSection('section-katalog')}>
-              Katalog 3D (.glb)
+              Katalog {GLB_CATALOG_MODELS.length} Model .glb
             </button>
             <button type="button" onClick={() => scrollToSection('section-alur')}>
               Alur Kerja
@@ -144,14 +165,14 @@ export function LandingPage({
         {/* Hero Section */}
         <section className="landing-hero">
           <div className="landing-hero__copy">
-            <span className="landing-kicker">SISTEM INVENTARIS SPASIAL 3D</span>
+            <span className="landing-kicker">SISTEM INVENTARIS SPASIAL 3D · FORMAT KIR</span>
             <h1 className="landing-hero__title">
               Pemetaan Aset Kantor 3D yang Akurat &amp; Terstruktur
             </h1>
             <p className="landing-hero__desc">
-              Visualisasikan seluruh aset ruang kerja dalam denah 3D interaktif — mulai dari
-              komputer, printer, meja, kursi, kamera, hingga perangkat yang tersimpan di dalam laci
-              dan lemari arsip. Terhubung langsung dengan Master Data &amp; impor Excel.
+              Visualisasikan seluruh inventaris KIR ruang kerja dalam denah 3D interaktif — lengkap
+              dengan {GLB_CATALOG_MODELS.length} model .glb aset kantor, deteksi aset dalam laci
+              &amp; lemari lewat Mode X-Ray, serta sinkronisasi Excel KIR otomatis.
             </p>
 
             <div className="landing-hero__cta">
@@ -178,7 +199,7 @@ export function LandingPage({
             <div className="landing-stats" aria-label="Ringkasan data ruang kerja saat ini">
               <div className="landing-stat">
                 <strong>{totalAssets}</strong>
-                <span>Aset Terpetakan</span>
+                <span>Aset KIR Terpetakan</span>
               </div>
               <div className="landing-stat">
                 <strong>{totalRooms}</strong>
@@ -218,7 +239,7 @@ export function LandingPage({
               </div>
 
               {activeModel.glbPath && (
-                <GlbPreviewCanvas glbPath={activeModel.glbPath} height={310} />
+                <GlbPreviewCanvas glbPath={activeModel.glbPath} height={300} />
               )}
 
               <div className="hero-stage-card__meta">
@@ -227,16 +248,20 @@ export function LandingPage({
               </div>
 
               <div className="hero-model-chips" role="group" aria-label="Pilih pratinjau model 3D">
-                {GLB_CATALOG_MODELS.map((model) => {
+                {heroChipModels.map((model) => {
                   const shortName = model.label
                     .replace(' (.glb)', '')
                     .replace(' Multifungsi', '')
-                    .replace(' Kerja', '')
-                    .replace(' Kantor', '')
-                    .replace(' DSLR / Mirrorless', '')
+                    .replace(' Dokumen ADF', '')
+                    .replace(' / Air Purifier', '')
+                    .replace(' Kerja Kayu', '')
+                    .replace(' Kerja Putar', '')
+                    .replace(' / Sekat Meja', '')
+                    .replace(' Sliding', '')
                     .replace(' Cadangan Daya', '')
-                    .replace(' Tower', '')
-                    .replace(' LCD / LED', '');
+                    .replace(' Manual', '')
+                    .replace(' DSLR / Mirrorless', '')
+                    .replace('Notebook / ', '');
                   const isActive = model.shape === activeModel.shape;
                   return (
                     <button
@@ -250,6 +275,15 @@ export function LandingPage({
                     </button>
                   );
                 })}
+                {extraModelCount > 0 && (
+                  <button
+                    type="button"
+                    className="hero-model-chip"
+                    onClick={() => scrollToSection('section-katalog')}
+                  >
+                    +{extraModelCount} Lainnya
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -259,10 +293,10 @@ export function LandingPage({
         <section className="landing-section" id="section-fitur">
           <div className="landing-section__head">
             <span className="landing-kicker">FITUR UTAMA</span>
-            <h2>Dirancang untuk Inventarisasi Kantor Modern</h2>
+            <h2>Dirancang untuk Inventarisasi KIR Kantor Modern</h2>
             <p>
-              Semua perangkat pemetaan ruangan, manajemen kategori, dan integrasi spreadsheet
-              berjalan langsung di browser tanpa konfigurasi server tambahan.
+              Semua perangkat pemetaan ruangan 3D, manajemen kategori, dan integrasi spreadsheet
+              KIR berjalan langsung di browser tanpa konfigurasi server tambahan.
             </p>
           </div>
 
@@ -282,26 +316,38 @@ export function LandingPage({
           </div>
         </section>
 
-        {/* 9 GLB Asset Catalog */}
+        {/* Full 23 GLB Asset Catalog */}
         <section className="landing-section" id="section-katalog">
           <div className="landing-section__head landing-section__head--split">
             <div>
               <span className="landing-kicker">KATALOG ASET 3D (.GLB)</span>
-              <h2>9 Model Aset Kantor Siap Pasang &amp; Unduh</h2>
+              <h2>{GLB_CATALOG_MODELS.length} Model Aset KIR Siap Pasang &amp; Unduh</h2>
               <p>
-                Setiap aset tersedia sebagai file biner glTF 2.0 ringan di folder{' '}
-                <code>public/models/</code> dan dapat langsung diletakkan ke dalam ruangan 3D.
+                Seluruh jenis aset KIR tersedia sebagai file biner glTF 2.0 ringan di folder{' '}
+                <code>public/models/</code> — dilengkapi pula file ruang utuh{' '}
+                <code>public/office.glb</code>.
               </p>
             </div>
-            <button
-              id="btn-landing-open-catalog"
-              type="button"
-              className="btn"
-              onClick={() => onNavigate('master', 'catalog3d')}
-            >
-              <Box size={14} />
-              <span>Buka Katalog di Master Data</span>
-            </button>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <a
+                href="/office.glb"
+                download
+                className="btn"
+                style={{ textDecoration: 'none' }}
+              >
+                <Download size={14} />
+                <span>Unduh Ruang (office.glb)</span>
+              </a>
+              <button
+                id="btn-landing-open-catalog"
+                type="button"
+                className="btn btn--primary"
+                onClick={() => onNavigate('master', 'catalog3d')}
+              >
+                <Box size={14} />
+                <span>Buka Katalog di Master Data</span>
+              </button>
+            </div>
           </div>
 
           <div className="landing-catalog-grid">
@@ -362,7 +408,7 @@ export function LandingPage({
         <section className="landing-section" id="section-alur">
           <div className="landing-section__head">
             <span className="landing-kicker">ALUR KERJA</span>
-            <h2>Tiga Langkah Kelola Peta Aset</h2>
+            <h2>Tiga Langkah Kelola Peta Aset KIR</h2>
           </div>
 
           <div className="landing-steps-grid">
@@ -408,8 +454,8 @@ export function LandingPage({
 
       <footer className="landing-footer">
         <div className="landing-footer__inner">
-          <span>Peta Aset Kantor 3D · Inventaris Visual Multi-Ruangan</span>
-          <span>Penyimpanan Lokal Otomatis · Dukungan .glb, Excel (.xlsx), CSV &amp; JSON</span>
+          <span>Peta Aset Kantor 3D · Inventaris Visual Multi-Ruangan &amp; KIR</span>
+          <span>Penyimpanan Lokal Otomatis · {GLB_CATALOG_MODELS.length} Model .glb + office.glb</span>
         </div>
       </footer>
     </div>

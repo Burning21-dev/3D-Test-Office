@@ -56,8 +56,8 @@ export const ROOM_TEMPLATE_OPTIONS: RoomTemplateOption[] = [
 
 export const DEFAULT_MAIN_ROOM: RoomConfig = {
   id: 'room-utama',
-  name: 'Ruang Kerja Utama',
-  floorLabel: 'Lantai 1',
+  name: 'Ruang Subag Keuangan',
+  floorLabel: 'Lt. 1 Sayap Barat',
   template: 'main_office',
   width: 8,
   length: 11,
@@ -86,18 +86,27 @@ export type Builtin3DShape =
   | 'printer'
   | 'desk'
   | 'chair'
-  | 'mesin_ketik'
-  | 'hardisk_eksternal'
-  | 'kamera'
-  | 'ups'
-  | 'cpu'
-  | 'monitor'
+  | 'kursi_besi'
+  | 'meja_telepon'
   | 'pc'
   | 'laptop'
+  | 'monitor'
+  | 'cpu'
+  | 'scanner'
+  | 'ozonizer'
+  | 'ups'
+  | 'hardisk_eksternal'
+  | 'mesin_ketik'
+  | 'kamera'
+  | 'partisi'
+  | 'lemari_kayu'
+  | 'lemari_atas'
+  | 'rak_arsip'
   | 'cabinet'
-  | 'fridge'
-  | 'dispenser'
   | 'ac'
+  | 'dispenser'
+  | 'roller_blind'
+  | 'fridge'
   | 'custom_glb';
 
 export interface AssetModel3D {
@@ -122,58 +131,42 @@ export const MODEL_3D_OPTIONS: Model3DOption[] = [
   {
     shape: 'printer',
     label: 'Printer Multifungsi (.glb)',
-    pinOffsetY: 0.34,
+    pinOffsetY: 0.36,
     glbPath: '/models/printer.glb',
     defaultCategory: 'Printer & Scanner',
-    description: 'Printer EcoTank flatbed dengan baki kertas belakang & indikator tinta.',
+    description: 'Printer EcoTank / All-in-One (Brother / Epson) dengan baki kertas & indikator tinta.',
   },
   {
-    shape: 'desk',
-    label: 'Meja Kerja (.glb)',
-    pinOffsetY: 0.8,
-    glbPath: '/models/meja.glb',
-    defaultCategory: 'Furnitur',
-    description: 'Meja kerja kayu mahoni dengan alas hijau & 3 laci samping.',
+    shape: 'scanner',
+    label: 'Scanner Dokumen ADF (.glb)',
+    pinOffsetY: 0.3,
+    glbPath: '/models/scanner.glb',
+    defaultCategory: 'Printer & Scanner',
+    description: 'Scanner lembar otomatis Plustek PS 396 dengan baki input atas & penampung depan.',
   },
   {
-    shape: 'chair',
-    label: 'Kursi Kantor (.glb)',
-    pinOffsetY: 1.02,
-    glbPath: '/models/kursi.glb',
-    defaultCategory: 'Furnitur',
-    description: 'Kursi putar ergonomis 5 roda dengan sandaran punggung & tangan.',
+    shape: 'pc',
+    label: 'PC All-in-One (.glb)',
+    pinOffsetY: 0.52,
+    glbPath: '/models/pc-aio.glb',
+    defaultCategory: 'Komputer & Laptop',
+    description: 'Komputer PC All-in-One (Asus / Lenovo) lengkap dengan keyboard & mouse.',
   },
   {
-    shape: 'mesin_ketik',
-    label: 'Mesin Ketik (.glb)',
-    pinOffsetY: 0.36,
-    glbPath: '/models/mesin-ketik.glb',
-    defaultCategory: 'Mesin Kantor',
-    description: 'Mesin ketik kantor klasik lengkap dengan roller kertas & tuts bertingkat.',
+    shape: 'laptop',
+    label: 'Notebook / Laptop (.glb)',
+    pinOffsetY: 0.28,
+    glbPath: '/models/laptop.glb',
+    defaultCategory: 'Komputer & Laptop',
+    description: 'Laptop kerja portabel (Dell Inspiron) dengan layar terbuka & trackpad.',
   },
   {
-    shape: 'hardisk_eksternal',
-    label: 'Hardisk Eksternal (.glb)',
-    pinOffsetY: 0.12,
-    glbPath: '/models/hardisk-eksternal.glb',
-    defaultCategory: 'Penyimpanan Data',
-    description: 'Media backup portabel berbalut metal dengan indikator LED & kabel USB.',
-  },
-  {
-    shape: 'kamera',
-    label: 'Kamera DSLR / Mirrorless (.glb)',
-    pinOffsetY: 0.24,
-    glbPath: '/models/kamera.glb',
-    defaultCategory: 'Kamera & Dokumentasi',
-    description: 'Kamera dokumentasi dengan lensa zoom, viewfinder & hotshoe.',
-  },
-  {
-    shape: 'ups',
-    label: 'UPS Cadangan Daya (.glb)',
-    pinOffsetY: 0.32,
-    glbPath: '/models/ups.glb',
-    defaultCategory: 'Elektronik & AC',
-    description: 'Unit UPS tower dengan layar LCD status & indikator daya hijau.',
+    shape: 'monitor',
+    label: 'Monitor LCD / LED (.glb)',
+    pinOffsetY: 0.52,
+    glbPath: '/models/monitor.glb',
+    defaultCategory: 'Komputer & Laptop',
+    description: 'Monitor widescreen LG bezel tipis dengan dudukan aluminium.',
   },
   {
     shape: 'cpu',
@@ -184,19 +177,142 @@ export const MODEL_3D_OPTIONS: Model3DOption[] = [
     description: 'Unit CPU desktop mid-tower dengan panel depan & port USB.',
   },
   {
-    shape: 'monitor',
-    label: 'Monitor LCD / LED (.glb)',
-    pinOffsetY: 0.52,
-    glbPath: '/models/monitor.glb',
-    defaultCategory: 'Komputer & Laptop',
-    description: 'Monitor widescreen bezel tipis dengan dudukan aluminium.',
+    shape: 'desk',
+    label: 'Meja Kerja Kayu (.glb)',
+    pinOffsetY: 0.82,
+    glbPath: '/models/meja.glb',
+    defaultCategory: 'Furnitur',
+    description: 'Meja kerja kayu mahoni 1/2 biro beralas hijau dengan 3 laci samping berkunci.',
   },
-  { shape: 'pc', label: 'Paket PC + Keyboard', pinOffsetY: 0.48, defaultCategory: 'Komputer & Laptop' },
-  { shape: 'laptop', label: 'Laptop', pinOffsetY: 0.28, defaultCategory: 'Komputer & Laptop' },
-  { shape: 'cabinet', label: 'Lemari Arsip Besi', pinOffsetY: 1.38, defaultCategory: 'Penyimpanan & Arsip' },
+  {
+    shape: 'meja_telepon',
+    label: 'Meja Telepon / Knap (.glb)',
+    pinOffsetY: 0.84,
+    glbPath: '/models/meja-telepon.glb',
+    defaultCategory: 'Furnitur',
+    description: 'Meja samping / meja telepon kayu kompak dengan laci atas, rak bawah & pesawat telepon.',
+  },
+  {
+    shape: 'chair',
+    label: 'Kursi Kerja Putar (.glb)',
+    pinOffsetY: 1.05,
+    glbPath: '/models/kursi.glb',
+    defaultCategory: 'Furnitur',
+    description: 'Kursi kerja putar bertanganan (Indachi / Donati) 5 roda dengan sandaran ergonomis.',
+  },
+  {
+    shape: 'kursi_besi',
+    label: 'Kursi Besi / Metal (.glb)',
+    pinOffsetY: 0.94,
+    glbPath: '/models/kursi-besi.glb',
+    defaultCategory: 'Furnitur',
+    description: 'Kursi kantor rangka besi/krom 4 kaki (Yesnice) dengan dudukan & sandaran spon hitam.',
+  },
+  {
+    shape: 'partisi',
+    label: 'Partisi / Sekat Meja (.glb)',
+    pinOffsetY: 1.24,
+    glbPath: '/models/partisi.glb',
+    defaultCategory: 'Furnitur',
+    description: 'Sekat meja kerja kayu gelap dengan top counter & sayap partisi akrilik putih.',
+  },
+  {
+    shape: 'lemari_kayu',
+    label: 'Lemari Kayu Sliding (.glb)',
+    pinOffsetY: 2.2,
+    glbPath: '/models/lemari-kayu.glb',
+    defaultCategory: 'Penyimpanan & Arsip',
+    description: 'Lemari arsip custom kayu espresso dengan pintu sliding krem bergaris & kabinet atas.',
+  },
+  {
+    shape: 'lemari_atas',
+    label: 'Lemari Kabinet Atas (.glb)',
+    pinOffsetY: 0.78,
+    glbPath: '/models/lemari-atas.glb',
+    defaultCategory: 'Penyimpanan & Arsip',
+    description: 'Lemari kabinet gantung dinding 4 pintu warna cokelat gelap / charcoal.',
+  },
+  {
+    shape: 'rak_arsip',
+    label: 'Rak Buku Arsip Dinamis (.glb)',
+    pinOffsetY: 1.62,
+    glbPath: '/models/rak-arsip.glb',
+    defaultCategory: 'Penyimpanan & Arsip',
+    description: 'Rak arsip terbuka 4 susun kombinasi rangka cokelat & ambalan kayu oak beserta ordner.',
+  },
+  {
+    shape: 'cabinet',
+    label: 'Filing Cabinet Besi (.glb)',
+    pinOffsetY: 1.4,
+    glbPath: '/models/filing-cabinet.glb',
+    defaultCategory: 'Penyimpanan & Arsip',
+    description: 'Filing cabinet besi 4 laci tarik lengkap dengan slot label arsip & kunci sentral.',
+  },
+  {
+    shape: 'ozonizer',
+    label: 'Ozonizer / Air Purifier (.glb)',
+    pinOffsetY: 0.68,
+    glbPath: '/models/ozonizer.glb',
+    defaultCategory: 'Elektronik & AC',
+    description: 'Unit Ozonizer / pembersih udara ruangan silinder putih dengan kisi atas hitam & LED status.',
+  },
+  {
+    shape: 'ups',
+    label: 'UPS Cadangan Daya (.glb)',
+    pinOffsetY: 0.32,
+    glbPath: '/models/ups.glb',
+    defaultCategory: 'Elektronik & AC',
+    description: 'Unit Power Supply / UPS ICA CE 1200 dengan layar LCD status & indikator daya hijau.',
+  },
+  {
+    shape: 'ac',
+    label: 'Unit AC Split (.glb)',
+    pinOffsetY: 0.38,
+    glbPath: '/models/ac-split.glb',
+    defaultCategory: 'Elektronik & AC',
+    description: 'Unit indoor AC Split dinding (Panasonic 2 PK) dengan kisi udara & lampu indikator.',
+  },
+  {
+    shape: 'dispenser',
+    label: 'Dispenser Galon Bawah (.glb)',
+    pinOffsetY: 1.1,
+    glbPath: '/models/dispenser.glb',
+    defaultCategory: 'Elektronik & AC',
+    description: 'Dispenser air Polytron galon bawah dengan panel keran panas/normal/dingin.',
+  },
+  {
+    shape: 'roller_blind',
+    label: 'Vertikal / Roller Blind (.glb)',
+    pinOffsetY: 1.4,
+    glbPath: '/models/roller-blind.glb',
+    defaultCategory: 'Furnitur',
+    description: 'Tirai jendela roller blind warna hijau sage dengan rel kaset aluminium & rantai tarik.',
+  },
+  {
+    shape: 'hardisk_eksternal',
+    label: 'Hardisk Eksternal (.glb)',
+    pinOffsetY: 0.12,
+    glbPath: '/models/hardisk-eksternal.glb',
+    defaultCategory: 'Penyimpanan Data',
+    description: 'Hardisk eksternal portabel Seagate berbalut metal dengan LED status & kabel USB.',
+  },
+  {
+    shape: 'mesin_ketik',
+    label: 'Mesin Ketik Manual (.glb)',
+    pinOffsetY: 0.36,
+    glbPath: '/models/mesin-ketik.glb',
+    defaultCategory: 'Mesin Kantor',
+    description: 'Mesin ketik manual portabel (11-13 inci) lengkap dengan roller kertas & tuts bertingkat.',
+  },
+  {
+    shape: 'kamera',
+    label: 'Kamera DSLR / Mirrorless (.glb)',
+    pinOffsetY: 0.24,
+    glbPath: '/models/kamera.glb',
+    defaultCategory: 'Kamera & Dokumentasi',
+    description: 'Kamera dokumentasi dengan lensa zoom, viewfinder & hotshoe.',
+  },
   { shape: 'fridge', label: 'Kulkas 2 Pintu', pinOffsetY: 1.52, defaultCategory: 'Elektronik & AC' },
-  { shape: 'dispenser', label: 'Dispenser Air', pinOffsetY: 1.04, defaultCategory: 'Elektronik & AC' },
-  { shape: 'ac', label: 'Unit AC Split', pinOffsetY: 0.36, defaultCategory: 'Elektronik & AC' },
   { shape: 'custom_glb', label: 'Upload Model .glb Custom', pinOffsetY: 1.05 },
 ];
 
@@ -227,36 +343,50 @@ export const DEFAULT_CATEGORIES: AssetCategory[] = [
     id: 'cat-komputer',
     name: 'Komputer & Laptop',
     codePrefix: 'KOM',
-    defaultShape: 'monitor',
-    description: 'PC All-in-One, Desktop, CPU Tower, Monitor, dan Laptop operasional.',
+    defaultShape: 'pc',
+    description: 'PC All-in-One, PC Unit, CPU Tower, Monitor, dan Notebook/Laptop operasional.',
   },
   {
     id: 'cat-printer',
     name: 'Printer & Scanner',
     codePrefix: 'PRN',
     defaultShape: 'printer',
-    description: 'Printer inkjet EcoTank, laser, dot matrix, dan pemindai dokumen.',
+    description: 'Printer inkjet/All-in-One (Brother, Epson) dan Scanner dokumen ADF Plustek.',
   },
   {
     id: 'cat-furnitur',
     name: 'Furnitur',
     codePrefix: 'FRN',
     defaultShape: 'desk',
-    description: 'Meja kerja, kursi kantor, lemari pajangan, dan kabinet dinding.',
+    description: 'Meja kerja kayu, meja komputer/telepon, kursi putar, kursi besi, partisi & roller blind.',
   },
   {
     id: 'cat-arsip',
     name: 'Penyimpanan & Arsip',
     codePrefix: 'ARS',
-    defaultShape: 'cabinet',
-    description: 'Lemari arsip besi, lemari vertikal, dan lemari sliding dokumen.',
+    defaultShape: 'lemari_kayu',
+    description: 'Lemari kayu custom, lemari kabinet atas, rak arsip dinamis, dan filing cabinet besi.',
   },
   {
     id: 'cat-elektronik',
     name: 'Elektronik & AC',
     codePrefix: 'ELK',
     defaultShape: 'ups',
-    description: 'AC split, UPS, kulkas kantor, dispenser, proyektor, dan perangkat jaringan.',
+    description: 'AC Split, Ozonizer, UPS Line Interactive, Dispenser galon bawah, dan elektronik ruangan.',
+  },
+  {
+    id: 'cat-storage',
+    name: 'Penyimpanan Data',
+    codePrefix: 'STR',
+    defaultShape: 'hardisk_eksternal',
+    description: 'Hardisk eksternal, SSD portabel, dan media backup arsip digital.',
+  },
+  {
+    id: 'cat-mesin',
+    name: 'Mesin Kantor',
+    codePrefix: 'MSN',
+    defaultShape: 'mesin_ketik',
+    description: 'Mesin ketik manual portabel dan perangkat administrasi perkantoran.',
   },
   {
     id: 'cat-kamera',
@@ -264,20 +394,6 @@ export const DEFAULT_CATEGORIES: AssetCategory[] = [
     codePrefix: 'KAM',
     defaultShape: 'kamera',
     description: 'Kamera DSLR/Mirrorless, lensa, tripod, dan perlengkapan dokumentasi.',
-  },
-  {
-    id: 'cat-storage',
-    name: 'Penyimpanan Data',
-    codePrefix: 'STR',
-    defaultShape: 'hardisk_eksternal',
-    description: 'Hardisk eksternal, SSD portabel, NAS, dan media backup arsip.',
-  },
-  {
-    id: 'cat-mesin',
-    name: 'Mesin Kantor',
-    codePrefix: 'MSN',
-    defaultShape: 'mesin_ketik',
-    description: 'Mesin ketik, mesin penghancur kertas, dan alat administrasi kantor.',
   },
 ];
 

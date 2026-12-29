@@ -11,22 +11,24 @@ import {
 } from '../types/asset';
 
 const COLUMN_ALIASES: Record<string, string[]> = {
-  id: ['id', 'asset_id', 'id_aset', 'no', 'nomor', 'row_id'],
+  id: ['id', 'asset_id', 'id_aset', 'id_kib', 'no', 'nomor', 'row_id'],
   roomId: ['room_id', 'roomid', 'id_ruangan'],
   code: [
     'code',
     'kode',
     'kode_aset',
-    'kode_barang',
     'kode_inventaris',
+    'id_kib',
     'asset_code',
     'no_inventaris',
     'inventaris',
     'nup',
     'tag',
     'sku',
+    'kode_barang',
   ],
   name: [
+    'spesifikasi_nama_barang',
     'name',
     'nama',
     'nama_aset',
@@ -49,8 +51,18 @@ const COLUMN_ALIASES: Record<string, string[]> = {
     'type',
     'golongan',
   ],
-  brand: ['brand', 'merk', 'merek', 'merk_tipe', 'manufacturer', 'vendor', 'model', 'pabrikan'],
-  serial: ['serial', 'serial_number', 'sn', 's_n', 'no_seri', 'nomor_seri', 'seri'],
+  brand: [
+    'brand',
+    'merk_type',
+    'merk',
+    'merek',
+    'merk_tipe',
+    'manufacturer',
+    'vendor',
+    'model',
+    'pabrikan',
+  ],
+  serial: ['serial', 'serial_number', 'sn', 's_n', 'no_seri', 'nomor_seri', 'seri', 'kode_barang'],
   status: ['status', 'kondisi', 'condition', 'keadaan', 'state', 'kualitas'],
   notes: [
     'notes',
@@ -152,6 +164,113 @@ export function normalizeStatus(raw: unknown): AssetStatus {
   return 'Active';
 }
 
+export function inferCategoryFromKirText(text: string): string {
+  const v = text.toLowerCase();
+  if (v.includes('printer') || v.includes('print') || v.includes('scanner') || v.includes('scan')) {
+    return 'Printer & Scanner';
+  }
+  if (
+    v.includes('hardisk') ||
+    v.includes('hard disk') ||
+    v.includes('hdd') ||
+    v.includes('ssd')
+  ) {
+    return 'Penyimpanan Data';
+  }
+  if (
+    v.includes('p.c') ||
+    v.includes('pc ') ||
+    v.includes('pc-') ||
+    v.includes('pc.') ||
+    v.includes('komputer') ||
+    v.includes('note book') ||
+    v.includes('notebook') ||
+    v.includes('laptop') ||
+    v.includes('monitor') ||
+    v.includes('cpu')
+  ) {
+    return 'Komputer & Laptop';
+  }
+  if (v.includes('mesin ketik') || v.includes('typewriter')) {
+    return 'Mesin Kantor';
+  }
+  if (v.includes('kamera') || v.includes('camera')) {
+    return 'Kamera & Dokumentasi';
+  }
+  if (
+    v.includes('lemari') ||
+    v.includes('almari') ||
+    v.includes('filing') ||
+    v.includes('filling') ||
+    v.includes('kabinet') ||
+    v.includes('rak ')
+  ) {
+    return 'Penyimpanan & Arsip';
+  }
+  if (
+    v.includes('ozonizer') ||
+    v.includes('a.c.') ||
+    v.includes('ac ') ||
+    v.includes('ups') ||
+    v.includes('power supply') ||
+    v.includes('dispenser') ||
+    v.includes('kulkas')
+  ) {
+    return 'Elektronik & AC';
+  }
+  if (
+    v.includes('meja') ||
+    v.includes('kursi') ||
+    v.includes('partisi') ||
+    v.includes('sekat') ||
+    v.includes('blind')
+  ) {
+    return 'Furnitur';
+  }
+  return 'Umum';
+}
+
+export function inferShapeFromText(raw: unknown): Builtin3DShape {
+  const v = String(raw ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[_-]+/g, ' ');
+  if (!v) return 'none';
+  if (v.includes('ozonizer') || v.includes('purifier')) return 'ozonizer';
+  if (v.includes('scanner')) return 'scanner';
+  if (v.includes('printer') || v.includes('print')) return 'printer';
+  if (v.includes('mesin ketik') || v.includes('ketik') || v.includes('typewriter')) return 'mesin_ketik';
+  if (v.includes('hardisk') || v.includes('hard disk') || v.includes('hdd') || v.includes('external disk')) {
+    return 'hardisk_eksternal';
+  }
+  if (v.includes('kamera') || v.includes('camera')) return 'kamera';
+  if (v.includes('ups') || v.includes('power supply')) return 'ups';
+  if (v.includes('dispenser')) return 'dispenser';
+  if (v.includes('a.c.') || v === 'ac' || v.includes('ac split') || v.includes('ac 2 pk') || v.includes('ac 1')) {
+    return 'ac';
+  }
+  if (v.includes('roller blind') || v.includes('vertikal blind') || v.includes('blind')) {
+    return 'roller_blind';
+  }
+  if (v.includes('partisi') || v.includes('sekat')) return 'partisi';
+  if (v.includes('filing') || v.includes('filling')) return 'cabinet';
+  if (v.includes('kabinet atas') || v.includes('lemari atas')) return 'lemari_atas';
+  if (v.includes('rak') || v.includes('buku arsip') || v.includes('arsip dinamis')) return 'rak_arsip';
+  if (v.includes('lemari') || v.includes('almari') || v.includes('cabinet')) return 'lemari_kayu';
+  if (v.includes('meja telepon') || v.includes('meja knap') || v.includes('telepon')) return 'meja_telepon';
+  if (v.includes('meja') || v === 'desk') return 'desk';
+  if (v.includes('kursi besi') || v.includes('kursi metal') || v.includes('yesnice')) return 'kursi_besi';
+  if (v.includes('kursi') || v === 'chair') return 'chair';
+  if (v.includes('note book') || v.includes('notebook') || v.includes('laptop')) return 'laptop';
+  if (v.includes('monitor') || v.includes('layar')) return 'monitor';
+  if (v.includes('cpu') || v.includes('tower')) return 'cpu';
+  if (v.includes('p.c') || v.includes('pc ') || v.includes('pc-') || v.includes('pc.') || v.includes('aio') || v.includes('komputer')) {
+    return 'pc';
+  }
+  if (v.includes('kulkas') || v.includes('fridge')) return 'fridge';
+  return 'none';
+}
+
 function parseNum(val: unknown): number | null {
   if (val === undefined || val === null || val === '') return null;
   const parsed = Number(String(val).replace(',', '.').trim());
@@ -224,6 +343,135 @@ function parseRowPosition(row: Record<string, unknown>): Vec3 | null {
   }
 
   return null;
+}
+
+/**
+ * Detects and extracts structured rows + room metadata from official Indonesian
+ * KARTU INVENTARIS RUANGAN (KIR) Excel sheets (which have metadata headers in rows 1-8
+ * and a 2-row merged column header with Merk/Type & Tahun Perolehan).
+ */
+function tryParseKirMatrix(matrix: unknown[][]): {
+  isKir: boolean;
+  roomName?: string;
+  floorLabel?: string;
+  rows: Record<string, unknown>[];
+} {
+  let headerRowIdx = -1;
+  let roomName: string | undefined;
+  let floorLabel: string | undefined;
+
+  const scanLimit = Math.min(matrix.length, 25);
+  for (let i = 0; i < scanLimit; i++) {
+    const row = matrix[i] ?? [];
+    const joined = row.map((c) => String(c ?? '').trim()).join(' ');
+    const lower = joined.toLowerCase();
+
+    if (lower.includes('nama ruangan')) {
+      const valCell = row.find((c) => String(c ?? '').trim().startsWith(':')) ?? row[row.length - 1];
+      const cleaned = String(valCell ?? '')
+        .replace(/^:\s*/, '')
+        .trim();
+      if (cleaned) {
+        const parts = cleaned.split('/').map((p) => p.trim()).filter(Boolean);
+        roomName = parts.length > 0 ? parts[parts.length - 1] : cleaned;
+        if (parts.length >= 2) {
+          floorLabel = parts.slice(0, -1).join(' · ').replace(/Gedung\s+Gedung/i, 'Gedung');
+        }
+      }
+    }
+
+    const normCells = row.map((c) => normalizeHeader(String(c ?? '')));
+    if (
+      normCells.includes('nama_barang') &&
+      (normCells.includes('id_kib') ||
+        normCells.includes('kode_barang') ||
+        normCells.includes('nomor_register'))
+    ) {
+      headerRowIdx = i;
+      break;
+    }
+  }
+
+  if (headerRowIdx < 0) {
+    return { isKir: false, rows: [] };
+  }
+
+  const topHeader = (matrix[headerRowIdx] ?? []).map((c) => String(c ?? '').trim());
+  const nextRow = (matrix[headerRowIdx + 1] ?? []).map((c) => String(c ?? '').trim());
+  const hasSubHeader =
+    nextRow.some((c) => /merk|tahun/i.test(c)) &&
+    !(/^\d+$/.test(nextRow[0] ?? ''));
+
+  const colCount = Math.max(topHeader.length, nextRow.length);
+  const mergedHeaders: string[] = [];
+  for (let c = 0; c < colCount; c++) {
+    const sub = hasSubHeader ? (nextRow[c] ?? '') : '';
+    const main = topHeader[c] ?? '';
+    mergedHeaders.push(sub || main || `col_${c}`);
+  }
+
+  const dataStartIdx = headerRowIdx + (hasSubHeader ? 2 : 1);
+  const rows: Record<string, unknown>[] = [];
+
+  for (let r = dataStartIdx; r < matrix.length; r++) {
+    const rawRow = matrix[r] ?? [];
+    if (!rawRow.some((c) => String(c ?? '').trim() !== '')) continue;
+
+    const obj: Record<string, unknown> = {};
+    for (let c = 0; c < mergedHeaders.length; c++) {
+      obj[normalizeHeader(mergedHeaders[c])] = rawRow[c] ?? '';
+    }
+
+    const namaBarang = String(obj.nama_barang ?? '').trim();
+    const spesNama = String(obj.spesifikasi_nama_barang ?? '').trim();
+    const idKib = String(obj.id_kib ?? '').trim();
+    if (!namaBarang && !spesNama) continue;
+    if (/^(jumlah|total|mengetahui|kepala)/i.test(namaBarang)) continue;
+
+    const kodeBarang = String(obj.kode_barang ?? '').trim();
+    const noReg = String(obj.nomor_register ?? '').trim();
+    const merk = String(obj.merk_type ?? obj.merk ?? '').trim();
+    const tahun = String(obj.tahun_perolehan ?? '').trim();
+    const kondisi = String(obj.kondisi ?? '').trim();
+    const ket = String(obj.keterangan ?? '').trim();
+
+    const combinedText = `${namaBarang} ${spesNama} ${ket}`;
+    const displayName =
+      spesNama && spesNama !== '-' && spesNama.toLowerCase() !== 'r adm keu'
+        ? spesNama.replace(/\s+/g, ' ').trim()
+        : namaBarang;
+
+    const serialParts = [kodeBarang, noReg ? `Reg.${noReg}` : ''].filter(Boolean);
+    const noteParts = [
+      namaBarang && namaBarang.toLowerCase() !== displayName.toLowerCase() ? namaBarang : '',
+      tahun ? `Thn ${tahun}` : '',
+      ket && ket !== '-' ? ket : '',
+    ].filter(Boolean);
+
+    const shape = inferShapeFromText(combinedText);
+
+    rows.push({
+      id: idKib ? `kir-${idKib}` : undefined,
+      code: idKib ? `KIB-${idKib}` : kodeBarang || undefined,
+      name: displayName,
+      category: inferCategoryFromKirText(combinedText),
+      brand: merk && merk !== '-' ? merk.replace(/\s+/g, ' ').trim() : '-',
+      serial: serialParts.join(' · ') || '-',
+      status: kondisi || 'Baik',
+      notes: noteParts.join(' · '),
+      ...(shape !== 'none'
+        ? {
+            model3d: {
+              shape,
+              rotationY: 0,
+              scale: 1,
+            },
+          }
+        : {}),
+    });
+  }
+
+  return { isKir: true, roomName, floorLabel, rows };
 }
 
 function normalizeRowsToAssets(
@@ -412,29 +660,6 @@ export function exportCategoriesToCsv(categories: AssetCategory[]): void {
   triggerDownload(blob, `master-kategori-aset-${getDateStamp()}.csv`);
 }
 
-function normalizeShapeFromSheet(raw: unknown): Builtin3DShape {
-  const v = String(raw ?? '')
-    .trim()
-    .toLowerCase()
-    .replace(/[\s-]+/g, '_');
-  if (!v) return 'none';
-  if (v.includes('printer')) return 'printer';
-  if (v.includes('meja') || v === 'desk') return 'desk';
-  if (v.includes('kursi') || v === 'chair') return 'chair';
-  if (v.includes('ketik') || v.includes('typewriter')) return 'mesin_ketik';
-  if (v.includes('hardisk') || v.includes('hdd') || v.includes('disk')) return 'hardisk_eksternal';
-  if (v.includes('kamera') || v.includes('camera')) return 'kamera';
-  if (v === 'ups' || v.includes('ups')) return 'ups';
-  if (v === 'cpu' || v.includes('tower')) return 'cpu';
-  if (v.includes('monitor') || v.includes('layar')) return 'monitor';
-  if (v.includes('laptop')) return 'laptop';
-  if (v.includes('lemari') || v.includes('cabinet')) return 'cabinet';
-  if (v.includes('kulkas') || v.includes('fridge')) return 'fridge';
-  if (v.includes('dispenser')) return 'dispenser';
-  if (v === 'ac' || v.includes('ac_')) return 'ac';
-  return 'none';
-}
-
 export async function parseCategoryImportFile(
   file: File
 ): Promise<Array<Omit<AssetCategory, 'id'>>> {
@@ -495,7 +720,7 @@ export async function parseCategoryImportFile(
     results.push({
       name,
       codePrefix,
-      defaultShape: normalizeShapeFromSheet(shapeVal),
+      defaultShape: inferShapeFromText(shapeVal),
       description: String(descVal ?? '').trim(),
     });
   }
@@ -558,6 +783,8 @@ export interface ParsedImportPayload {
   categories?: AssetCategory[];
   assets: AssetItem[];
   suggestedRoomName: string;
+  suggestedFloorLabel?: string;
+  detectedKir?: boolean;
 }
 
 function inferRoomNameFromFilename(filename: string): string {
@@ -604,7 +831,6 @@ export async function parseImportFile(
     const text = await file.text();
     const parsed: unknown = JSON.parse(text);
 
-    // Multi-room full workspace backup format ({ rooms: [...], assets: [...] })
     if (
       typeof parsed === 'object' &&
       parsed !== null &&
@@ -645,7 +871,7 @@ export async function parseImportFile(
             id: typeof c.id === 'string' && c.id ? c.id : `cat-${idx + 1}`,
             name: typeof c.name === 'string' && c.name ? c.name : `Kategori ${idx + 1}`,
             codePrefix: typeof c.codePrefix === 'string' && c.codePrefix ? c.codePrefix : 'AST',
-            defaultShape: normalizeShapeFromSheet(c.defaultShape),
+            defaultShape: inferShapeFromText(c.defaultShape),
             description: typeof c.description === 'string' ? c.description : '',
           }));
       }
@@ -659,7 +885,6 @@ export async function parseImportFile(
       };
     }
 
-    // Legacy single-room JSON array or { assets: [...] }
     const list = Array.isArray(parsed)
       ? parsed
       : typeof parsed === 'object' &&
@@ -696,6 +921,27 @@ export async function parseImportFile(
       throw new Error('File spreadsheet tidak memiliki lembar kerja (sheet).');
     }
     const sheet = workbook.Sheets[firstSheetName];
+
+    // 1. Check if this spreadsheet uses official Indonesian KIR (Kartu Inventaris Ruangan) format
+    const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '' });
+    const kir = tryParseKirMatrix(matrix);
+    if (kir.isKir && kir.rows.length > 0) {
+      const { assets } = normalizeRowsToAssets(
+        kir.rows,
+        targetRoom.id,
+        targetRoom.width,
+        targetRoom.length
+      );
+      return {
+        kind: 'room_sheet',
+        assets,
+        suggestedRoomName: kir.roomName || suggestedRoomName,
+        suggestedFloorLabel: kir.floorLabel,
+        detectedKir: true,
+      };
+    }
+
+    // 2. Otherwise parse standard flat table spreadsheet/CSV
     const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: '' });
     const { assets } = normalizeRowsToAssets(
       rows,

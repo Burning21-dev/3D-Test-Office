@@ -159,11 +159,11 @@ function OfficeDesk({
         <boxGeometry args={[width, 0.045, depth]} />
         <meshStandardMaterial color="#5c3622" roughness={0.48} />
       </mesh>
-      {/* Classic dark-green desk mat */}
+      {/* Classic vibrant office-green desk mat */}
       {withGreenMat && (
         <mesh position={[0, deskH + 0.026, 0.02]} receiveShadow>
           <boxGeometry args={[width - 0.14, 0.008, depth - 0.14]} />
-          <meshStandardMaterial color="#1e6f46" roughness={0.65} />
+          <meshStandardMaterial color="#137a46" roughness={0.58} />
         </mesh>
       )}
       {/* Side panels / legs */}
@@ -831,6 +831,37 @@ export function ProceduralOffice({
       />
       <OfficeChair position={[1.52, 0, -4.18]} rotationY={Math.PI} />
 
+      {/* --- KASUBAG EXECUTIVE DESK AREA (Far-right corner in front of brown-cream striped backdrop, Photos 1-3, 5-6) --- */}
+      <group position={[2.95, 0, -3.72]}>
+        <mesh position={[0, 0.74, 0]} castShadow receiveShadow>
+          <boxGeometry args={[1.52, 0.05, 0.78]} />
+          <meshStandardMaterial color="#4c2c1b" roughness={0.44} />
+        </mesh>
+        <mesh position={[0, 0.36, 0.37]} castShadow receiveShadow>
+          <boxGeometry args={[1.46, 0.68, 0.04]} />
+          <meshStandardMaterial color="#e6dcc8" roughness={0.58} />
+        </mesh>
+        <mesh position={[-0.73, 0.36, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.05, 0.72, 0.72]} />
+          <meshStandardMaterial color="#422516" roughness={0.52} />
+        </mesh>
+        <mesh position={[0.73, 0.36, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.05, 0.72, 0.72]} />
+          <meshStandardMaterial color="#422516" roughness={0.52} />
+        </mesh>
+        {/* Executive laptop */}
+        <mesh position={[0, 0.78, 0]} castShadow>
+          <boxGeometry args={[0.36, 0.016, 0.24]} />
+          <meshStandardMaterial color="#cbd5e1" metalness={0.45} roughness={0.32} />
+        </mesh>
+        <mesh position={[0, 0.89, -0.11]} rotation={[-0.22, 0, 0]} castShadow>
+          <boxGeometry args={[0.36, 0.22, 0.014]} />
+          <meshStandardMaterial color="#1f242d" roughness={0.35} />
+        </mesh>
+      </group>
+      <OfficeChair position={[2.95, 0, -4.42]} rotationY={0} />
+      <OfficeChair position={[2.85, 0, -2.78]} rotationY={Math.PI} />
+
       {/* --- LEFT WALL WORKSTATION ROW (-X side) + GREY METAL FILING CABINET --- */}
       {/* Grey steel 4-drawer filing cabinet */}
       <group position={[-3.52, 0.67, 3.75]}>
@@ -900,7 +931,19 @@ export function ProceduralOffice({
           <meshStandardMaterial color="#4a2c1d" roughness={0.45} />
         </mesh>
 
-        {/* Shared white dot-matrix printer perched on the center spine (photo 1 & 2) */}
+        {/* White ADF Document Scanner Plustek PS 396 on spine (seen in photos 4, 7, 8) */}
+        <group position={[0, 0.68, -0.77]}>
+          <mesh castShadow>
+            <boxGeometry args={[0.24, 0.12, 0.28]} />
+            <meshStandardMaterial color="#eceff3" roughness={0.38} />
+          </mesh>
+          <mesh position={[-0.06, 0.11, 0]} rotation={[0, 0, 0.34]}>
+            <boxGeometry args={[0.014, 0.16, 0.2]} />
+            <meshStandardMaterial color="#ffffff" roughness={0.85} />
+          </mesh>
+        </group>
+
+        {/* Shared printer perched on the center spine */}
         <group position={[0, 0.72, 0.83]}>
           <mesh castShadow>
             <boxGeometry args={[0.34, 0.2, 0.36]} />
@@ -922,7 +965,7 @@ export function ProceduralOffice({
           <meshStandardMaterial color="#f5f5f4" roughness={0.75} />
         </mesh>
 
-        {/* Shared laser printer on north section of center spine */}
+        {/* Shared Brother printer on north section of center spine */}
         <group position={[0, 0.72, -1.5]}>
           <mesh castShadow>
             <boxGeometry args={[0.34, 0.22, 0.36]} />
@@ -931,7 +974,28 @@ export function ProceduralOffice({
         </group>
       </group>
 
-      {/* End-cap desk facing Wardrobe (+Z) with iconic White HP All-in-One PC + Black EcoTank Printer */}
+      {/* --- TWO STANDING WHITE OZONIZER AIR PURIFIERS (seen in photos 4, 7, 8) --- */}
+      {[
+        [1.56, 0, -2.28] as Vec3,
+        [2.25, 0, 2.55] as Vec3,
+      ].map((ozPos, idx) => (
+        <group key={idx} position={ozPos}>
+          <mesh position={[0, 0.29, 0]} castShadow receiveShadow>
+            <cylinderGeometry args={[0.15, 0.15, 0.54, 22]} />
+            <meshStandardMaterial color="#f1f5f9" roughness={0.32} />
+          </mesh>
+          <mesh position={[0, 0.58, 0]} castShadow>
+            <cylinderGeometry args={[0.152, 0.152, 0.06, 22]} />
+            <meshStandardMaterial color="#1e242c" roughness={0.45} />
+          </mesh>
+          <mesh position={[0, 0.44, 0.15]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.022, 0.022, 0.012, 14]} />
+            <meshStandardMaterial color="#10b981" emissive="#10b981" emissiveIntensity={0.7} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* End-cap desk facing Wardrobe (+Z) with White AIO PC + Black EcoTank Printer */}
       <OfficeDesk
         position={[0.45, 0, 2.95]}
         rotationY={0}
@@ -980,6 +1044,7 @@ export function ProceduralOffice({
         width={1.38}
         depth={0.72}
         withMonitor="black"
+        withWhiteDivider="left"
       />
       <OfficeChair position={[1.82, 0, 1.25]} rotationY={-Math.PI / 2} />
 
@@ -989,6 +1054,7 @@ export function ProceduralOffice({
         width={1.38}
         depth={0.72}
         withMonitor="black"
+        withWhiteDivider="right"
       />
       <OfficeChair position={[1.82, 0, -0.25]} rotationY={-Math.PI / 2} />
 
@@ -997,11 +1063,15 @@ export function ProceduralOffice({
         rotationY={Math.PI / 2}
         width={1.3}
         depth={0.72}
-        withMonitor="laptop"
+        withMonitor="black"
       />
       <OfficeChair position={[1.82, 0, -1.68]} rotationY={-Math.PI / 2} />
 
-      {/* --- WINDOW-SIDE WORKSTATION ROW (+X side) + VERTICAL FILING CABINET + PARTITION --- */}
+      {/* --- WINDOW-SIDE WORKSTATION ROW (+X side) + ESPRESSO HUTCH + MEJA TELEPON --- */}
+      <mesh position={[3.62, 0.54, 0.0]} castShadow receiveShadow>
+        <boxGeometry args={[0.14, 1.08, 4.4]} />
+        <meshStandardMaterial color="#3b2418" roughness={0.52} />
+      </mesh>
       <OfficeDesk
         position={[3.12, 0, 1.4]}
         rotationY={-Math.PI / 2}
@@ -1026,21 +1096,20 @@ export function ProceduralOffice({
         width={1.35}
         depth={0.72}
         withMonitor="black"
+        withPrinter="black"
       />
       <OfficeChair position={[2.35, 0, -1.55]} rotationY={Math.PI / 2} />
 
-      {/* Beige 4-drawer vertical filing cabinet near window corner (photo 4) */}
-      <group position={[3.38, 0.67, 3.35]}>
-        <mesh castShadow receiveShadow>
-          <boxGeometry args={[0.52, 1.34, 0.6]} />
-          <meshStandardMaterial color="#d6ccb9" roughness={0.55} />
+      {/* Meja Telepon / Meja Knap near window corner */}
+      <group position={[3.42, 0, 3.25]}>
+        <mesh position={[0, 0.68, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.48, 0.036, 0.56]} />
+          <meshStandardMaterial color="#5b331e" roughness={0.46} />
         </mesh>
-        {[-0.44, -0.15, 0.15, 0.44].map((dy) => (
-          <mesh key={dy} position={[-0.265, dy, 0]}>
-            <boxGeometry args={[0.015, 0.24, 0.52]} />
-            <meshStandardMaterial color="#c4b9a5" roughness={0.5} />
-          </mesh>
-        ))}
+        <mesh position={[0, 0.34, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.44, 0.64, 0.5]} />
+          <meshStandardMaterial color="#4d2a18" roughness={0.54} />
+        </mesh>
       </group>
 
       {/* Low privacy divider screen separating corner storage nook */}

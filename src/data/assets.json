@@ -1,449 +1,1295 @@
 [
   {
-    "id": "asset-001",
-    "code": "AST-001",
-    "name": "PC Desktop Staf 1",
-    "category": "Komputer & Laptop",
-    "brand": "HP ProDesk 400 G7",
-    "serial": "SN-HP-400G7-01",
+    "id": "kir-322760",
+    "code": "KIB-322760",
+    "name": "Ozonizer",
+    "category": "Elektronik & AC",
+    "brand": "-",
+    "serial": "1.3.02.03.03.0001.102 · Reg.000001",
     "status": "Active",
     "position": [
-      -3.15,
-      0.78,
-      2.65
+      1.56,
+      0.62,
+      -2.28
     ],
-    "notes": "Meja deret dinding utara sisi selatan (dekat lemari besi)"
+    "notes": "Ozonizer · Thn 2021 · ozonizer"
   },
   {
-    "id": "asset-002",
-    "code": "AST-002",
-    "name": "Printer Multifungsi Epson L3210",
-    "category": "Printer & Scanner",
-    "brand": "Epson",
-    "serial": "SN-EPS-3210-04",
+    "id": "kir-322762",
+    "code": "KIB-322762",
+    "name": "Ozonizer",
+    "category": "Elektronik & AC",
+    "brand": "-",
+    "serial": "1.3.02.03.03.0001.102 · Reg.000003",
     "status": "Active",
     "position": [
-      -2.85,
-      0.78,
-      1.85
+      2.25,
+      0.62,
+      2.55
     ],
-    "notes": "Ditempatkan di meja kerja depan deret dinding utara"
+    "notes": "Ozonizer · Thn 2021 · ozonizer"
   },
   {
-    "id": "asset-003",
-    "code": "AST-003",
-    "name": "PC Desktop Staf 2",
-    "category": "Komputer & Laptop",
-    "brand": "Lenovo ThinkCentre M70",
-    "serial": "SN-LNV-M70-11",
-    "status": "Active",
-    "position": [
-      -3.15,
-      0.78,
-      0.55
-    ],
-    "notes": "Workstation tengah deret dinding utara"
-  },
-  {
-    "id": "asset-004",
-    "code": "AST-004",
-    "name": "PC Desktop Staf 3",
-    "category": "Komputer & Laptop",
-    "brand": "Dell OptiPlex 3090",
-    "serial": "SN-DLL-3090-08",
+    "id": "kir-146883",
+    "code": "KIB-146883",
+    "name": "Mesin Ketik Manual Portable",
+    "category": "Mesin Kantor",
+    "brand": "-",
+    "serial": "1.3.02.05.01.0001.001 · Reg.000001",
     "status": "Maintenance",
     "position": [
-      -3.15,
-      0.78,
-      -0.85
+      -1.45,
+      0.42,
+      5.1
     ],
-    "notes": "Perlu pembersihan kipas dan upgrade RAM ke 16GB"
+    "notes": "Mesin Ketik Manual Portable (11-13 Inci) · Thn 1995 · RT",
+    "placement": "inside_cabinet",
+    "storageDetail": "Lemari Arsip Sisi Selatan · Rak Bawah (Cadangan / Rusak Ringan)",
+    "parentAssetId": "kir-245159",
+    "model3d": {
+      "shape": "mesin_ketik",
+      "rotationY": 180,
+      "scale": 1
+    }
   },
   {
-    "id": "asset-005",
-    "code": "AST-005",
-    "name": "PC Desktop Staf 4",
-    "category": "Komputer & Laptop",
-    "brand": "Asus ExpertCenter D5",
-    "serial": "SN-ASU-D5-19",
-    "status": "Active",
-    "position": [
-      -3.15,
-      0.78,
-      -2.15
-    ],
-    "notes": "Workstation ujung utara dekat pintu keluar"
-  },
-  {
-    "id": "asset-006",
-    "code": "AST-006",
-    "name": "Lemari Arsip Besi 4 Laci",
+    "id": "kir-245159",
+    "code": "KIB-245159",
+    "name": "Lemari Arsip Sliding Custom",
     "category": "Penyimpanan & Arsip",
-    "brand": "Brother",
-    "serial": "SN-BRH-FC4-02",
+    "brand": "-",
+    "serial": "1.3.02.05.01.0004.002 · Reg.000001",
     "status": "Active",
     "position": [
-      -3.52,
+      -1.45,
       1.35,
-      3.75
+      5.1
     ],
-    "notes": "Lemari besi abu-abu penyimpanan dokumen aktif"
+    "notes": "Lemari Kayu · Thn 2019"
   },
   {
-    "id": "asset-007",
-    "code": "AST-007",
-    "name": "Kabinet Gantung Dinding Utara",
-    "category": "Furnitur",
-    "brand": "Custom Interior",
-    "serial": "SN-INT-OHC-01",
+    "id": "kir-245160",
+    "code": "KIB-245160",
+    "name": "Lemari Arsip Sliding Custom",
+    "category": "Penyimpanan & Arsip",
+    "brand": "-",
+    "serial": "1.3.02.05.01.0004.002 · Reg.000002",
+    "status": "Active",
+    "position": [
+      2.25,
+      1.35,
+      5.1
+    ],
+    "notes": "Lemari Kayu · Thn 2019"
+  },
+  {
+    "id": "kir-318755",
+    "code": "KIB-318755",
+    "name": "Lemari Kabinet Atas Kayu",
+    "category": "Penyimpanan & Arsip",
+    "brand": "-",
+    "serial": "1.3.02.05.01.0004.002 · Reg.000001",
     "status": "Active",
     "position": [
       -3.72,
-      2.22,
-      0.25
+      2.48,
+      0.85
     ],
-    "notes": "Deretan 8 pintu kabinet atas warna arang sepanjang dinding utara"
+    "notes": "Lemari Kayu · Thn 2021 · lemari kabinet atas"
   },
   {
-    "id": "asset-008",
-    "code": "AST-008",
-    "name": "Kulkas 2 Pintu Kantor",
-    "category": "Elektronik & AC",
-    "brand": "Sharp Shine Series",
-    "serial": "SN-SHP-SJ236-01",
-    "status": "Active",
-    "position": [
-      -2.12,
-      1.48,
-      -4.95
-    ],
-    "notes": "Area pantry dekat partisi pintu masuk"
-  },
-  {
-    "id": "asset-009",
-    "code": "AST-009",
-    "name": "Dispenser Air Galon Bawah",
-    "category": "Elektronik & AC",
-    "brand": "Miyako WDP-300",
-    "serial": "SN-MYK-WDP3-01",
-    "status": "Maintenance",
-    "position": [
-      -1.28,
-      1.02,
-      -4.95
-    ],
-    "notes": "Pemanas air kurang optimal dan dijadwalkan servis rutin"
-  },
-  {
-    "id": "asset-010",
-    "code": "AST-010",
-    "name": "Laptop Operasional 1",
-    "category": "Komputer & Laptop",
-    "brand": "Asus VivoBook 14",
-    "serial": "SN-ASU-VB14-22",
-    "status": "Active",
-    "position": [
-      0.18,
-      0.78,
-      -4.85
-    ],
-    "notes": "Meja rak kayu dinding barat sisi kiri"
-  },
-  {
-    "id": "asset-011",
-    "code": "AST-011",
-    "name": "Laptop Operasional 2",
-    "category": "Komputer & Laptop",
-    "brand": "Lenovo ThinkPad E14",
-    "serial": "SN-LNV-E14-07",
-    "status": "Active",
-    "position": [
-      1.52,
-      0.78,
-      -4.85
-    ],
-    "notes": "Meja rak kayu dinding barat sisi kanan"
-  },
-  {
-    "id": "asset-012",
-    "code": "AST-012",
-    "name": "Jam Dinding Utama",
-    "category": "Elektronik & AC",
-    "brand": "Seiko QXA",
-    "serial": "SN-SKO-CLK-01",
-    "status": "Active",
-    "position": [
-      0.65,
-      2.52,
-      -5.36
-    ],
-    "notes": "Terpasang di dinding panel krem atas rak kayu"
-  },
-  {
-    "id": "asset-013",
-    "code": "AST-013",
-    "name": "Lemari Pajangan Sudut",
-    "category": "Furnitur",
-    "brand": "Custom Interior",
-    "serial": "SN-INT-DSP-03",
+    "id": "kir-318756",
+    "code": "KIB-318756",
+    "name": "Lemari Kayu",
+    "category": "Penyimpanan & Arsip",
+    "brand": "-",
+    "serial": "1.3.02.05.01.0004.002 · Reg.000002",
     "status": "Active",
     "position": [
       3.12,
-      2.66,
-      -4.98
+      1.48,
+      -5.15
     ],
-    "notes": "Rak piala dan hiasan panel garis cokelat-krem sudut barat daya"
+    "notes": "Lemari Kayu · Thn 2021 · Lemari hollow"
   },
   {
-    "id": "asset-014",
-    "code": "AST-014",
-    "name": "PC All-in-One Utama",
-    "category": "Komputer & Laptop",
-    "brand": "HP Pavilion AIO 24",
-    "serial": "SN-HP-AIO24-05",
+    "id": "kir-360256",
+    "code": "KIB-360256",
+    "name": "Lemari Pajangan Akrilik Custom",
+    "category": "Penyimpanan & Arsip",
+    "brand": "CUSTOM",
+    "serial": "1.3.02.05.01.0004.002 · Reg.000001",
     "status": "Active",
     "position": [
-      0.05,
-      0.78,
-      3.12
+      0.08,
+      1.35,
+      5.1
     ],
-    "notes": "Unit layar putih dengan keyboard nirkabel di ujung pulau meja tengah"
+    "notes": "Lemari Kayu · Thn 2023 · lemari custom"
   },
   {
-    "id": "asset-015",
-    "code": "AST-015",
-    "name": "Printer EcoTank Hitam",
-    "category": "Printer & Scanner",
-    "brand": "Epson L5290",
-    "serial": "SN-EPS-5290-09",
+    "id": "kir-146557",
+    "code": "KIB-146557",
+    "name": "Filling Cabinet",
+    "category": "Penyimpanan & Arsip",
+    "brand": "-",
+    "serial": "1.3.02.05.01.0004.005 · Reg.000001",
     "status": "Active",
     "position": [
-      0.92,
-      0.78,
-      2.95
+      -3.52,
+      1.36,
+      3.75
     ],
-    "notes": "Printer tinta infus di samping PC All-in-One utama"
+    "notes": "Filing Cabinet Besi · Thn 1991 · santel"
   },
   {
-    "id": "asset-016",
-    "code": "AST-016",
-    "name": "Printer Dot Matrix Bersama",
-    "category": "Printer & Scanner",
-    "brand": "Epson LQ-310",
-    "serial": "SN-EPS-LQ31-03",
-    "status": "Maintenance",
-    "position": [
-      0.45,
-      1.18,
-      0.88
-    ],
-    "notes": "Di atas partisi meja tengah; pita tinta mulai tipis dan roller perlu dicek"
-  },
-  {
-    "id": "asset-017",
-    "code": "AST-017",
-    "name": "PC Desktop Tengah Barat",
-    "category": "Komputer & Laptop",
-    "brand": "Acer Veriton X",
-    "serial": "SN-ACR-VX-14",
+    "id": "kir-65603",
+    "code": "KIB-65603",
+    "name": "Meja Kerja Kayu 1/2 Biro",
+    "category": "Furnitur",
+    "brand": "-",
+    "serial": "1.3.02.05.02.0001.002 · Reg.000001",
     "status": "Active",
     "position": [
-      -0.25,
+      -3.18,
       0.78,
-      0.62
+      2.45
     ],
-    "notes": "Pulau meja tengah menghadap koridor utama"
+    "notes": "Meja Kiri 1 (Sisi Selatan) · Meja Kerja Kayu · Thn 1992"
   },
   {
-    "id": "asset-018",
-    "code": "AST-018",
-    "name": "PC Desktop Tengah Timur",
-    "category": "Komputer & Laptop",
-    "brand": "HP ProOne 400",
-    "serial": "SN-HP-PO400-12",
-    "status": "Broken",
+    "id": "kir-65604",
+    "code": "KIB-65604",
+    "name": "Meja Kerja Kayu 1/2 Biro",
+    "category": "Furnitur",
+    "brand": "-",
+    "serial": "1.3.02.05.02.0001.002 · Reg.000002",
+    "status": "Active",
     "position": [
-      1.15,
+      -3.18,
+      0.78,
+      0.65
+    ],
+    "notes": "Meja Kiri 2 · Meja Kerja Kayu · Thn 1992"
+  },
+  {
+    "id": "kir-65606",
+    "code": "KIB-65606",
+    "name": "Meja Kerja Kayu 1/2 Biro",
+    "category": "Furnitur",
+    "brand": "-",
+    "serial": "1.3.02.05.02.0001.002 · Reg.000004",
+    "status": "Active",
+    "position": [
+      -3.18,
+      0.78,
+      -0.82
+    ],
+    "notes": "Meja Kiri 3 · Meja Kerja Kayu · Thn 1992"
+  },
+  {
+    "id": "kir-65607",
+    "code": "KIB-65607",
+    "name": "Meja Kerja Kayu 1/2 Biro",
+    "category": "Furnitur",
+    "brand": "-",
+    "serial": "1.3.02.05.02.0001.002 · Reg.000005",
+    "status": "Active",
+    "position": [
+      -3.18,
+      0.78,
+      -2.2
+    ],
+    "notes": "Meja Kiri 4 (Dekat Pintu) · Meja Kerja Kayu · Thn 1992"
+  },
+  {
+    "id": "kir-65608",
+    "code": "KIB-65608",
+    "name": "Meja Kerja Kayu 1/2 Biro",
+    "category": "Furnitur",
+    "brand": "-",
+    "serial": "1.3.02.05.02.0001.002 · Reg.000006",
+    "status": "Active",
+    "position": [
+      -0.14,
+      0.78,
+      1.45
+    ],
+    "notes": "Pulau Tengah Barat 1 · Meja Kerja Kayu · Thn 1992"
+  },
+  {
+    "id": "kir-65609",
+    "code": "KIB-65609",
+    "name": "Meja Kerja Kayu 1/2 Biro",
+    "category": "Furnitur",
+    "brand": "-",
+    "serial": "1.3.02.05.02.0001.002 · Reg.000007",
+    "status": "Active",
+    "position": [
+      -0.14,
+      0.78,
+      0.05
+    ],
+    "notes": "Pulau Tengah Barat 2 · Meja Kerja Kayu · Thn 1992"
+  },
+  {
+    "id": "kir-65610",
+    "code": "KIB-65610",
+    "name": "Meja Kerja Kayu 1/2 Biro",
+    "category": "Furnitur",
+    "brand": "-",
+    "serial": "1.3.02.05.02.0001.002 · Reg.000008",
+    "status": "Active",
+    "position": [
+      -0.14,
+      0.78,
+      -1.42
+    ],
+    "notes": "Pulau Tengah Barat 3 · Meja Kerja Kayu · Thn 1992"
+  },
+  {
+    "id": "kir-65613",
+    "code": "KIB-65613",
+    "name": "Meja Kerja Kayu 1/2 Biro",
+    "category": "Furnitur",
+    "brand": "-",
+    "serial": "1.3.02.05.02.0001.002 · Reg.000010",
+    "status": "Active",
+    "position": [
+      1.04,
+      0.78,
+      1.25
+    ],
+    "notes": "Pulau Tengah Timur 1 · Meja Kerja Kayu · Thn 1992"
+  },
+  {
+    "id": "kir-65615",
+    "code": "KIB-65615",
+    "name": "Meja Kerja Kayu 1/2 Biro",
+    "category": "Furnitur",
+    "brand": "-",
+    "serial": "1.3.02.05.02.0001.002 · Reg.000011",
+    "status": "Active",
+    "position": [
+      1.04,
       0.78,
       -0.25
     ],
-    "notes": "Power supply mati total dan menunggu penggantian unit baru"
+    "notes": "Pulau Tengah Timur 2 · Meja Kerja Kayu · Thn 1992"
   },
   {
-    "id": "asset-019",
-    "code": "AST-019",
-    "name": "Laptop Administrasi",
-    "category": "Komputer & Laptop",
-    "brand": "HP ProBook 440 G9",
-    "serial": "SN-HP-PB440-18",
+    "id": "kir-318745",
+    "code": "KIB-318745",
+    "name": "Meja Kerja Custom",
+    "category": "Furnitur",
+    "brand": "-",
+    "serial": "1.3.02.05.02.0001.002 · Reg.000001",
     "status": "Active",
     "position": [
-      -0.25,
+      2.95,
+      0.78,
+      -3.72
+    ],
+    "notes": "Meja Kasubag (Sudut Kanan Belakang) · Meja Kerja Kayu · Thn 2021 · R. Adm Keu"
+  },
+  {
+    "id": "kir-318746",
+    "code": "KIB-318746",
+    "name": "Meja Kerja Custom",
+    "category": "Furnitur",
+    "brand": "-",
+    "serial": "1.3.02.05.02.0001.002 · Reg.000002",
+    "status": "Active",
+    "position": [
+      1.04,
+      0.78,
+      -1.68
+    ],
+    "notes": "Pulau Tengah Timur 3 · Meja Kerja Kayu · Thn 2021 · R. Adm Keu"
+  },
+  {
+    "id": "kir-318747",
+    "code": "KIB-318747",
+    "name": "Meja Kerja Custom",
+    "category": "Furnitur",
+    "brand": "-",
+    "serial": "1.3.02.05.02.0001.002 · Reg.000003",
+    "status": "Active",
+    "position": [
+      0.45,
+      0.78,
+      2.95
+    ],
+    "notes": "Meja Ujung Depan (Hadap Lemari) · Meja Kerja Kayu · Thn 2021 · R. Adm Keu"
+  },
+  {
+    "id": "kir-65895",
+    "code": "KIB-65895",
+    "name": "Kursi kerja Besi spon",
+    "category": "Furnitur",
+    "brand": "-",
+    "serial": "1.3.02.05.02.0001.003 · Reg.000001",
+    "status": "Active",
+    "position": [
+      2.95,
+      0.78,
+      -3.72
+    ],
+    "notes": "Kursi Besi/Metal · Thn 1994",
+    "parentAssetId": "kir-318745"
+  },
+  {
+    "id": "kir-245069",
+    "code": "KIB-245069",
+    "name": "Kursi Kantor",
+    "category": "Furnitur",
+    "brand": "yesnice",
+    "serial": "1.3.02.05.02.0001.003 · Reg.000001",
+    "status": "Active",
+    "position": [
+      1.04,
+      0.78,
+      -1.68
+    ],
+    "notes": "Kursi Besi/Metal · Thn 2019",
+    "parentAssetId": "kir-318746"
+  },
+  {
+    "id": "kir-245071",
+    "code": "KIB-245071",
+    "name": "Kursi Kantor",
+    "category": "Furnitur",
+    "brand": "yesnice",
+    "serial": "1.3.02.05.02.0001.003 · Reg.000003",
+    "status": "Active",
+    "position": [
+      0.45,
+      0.78,
+      2.95
+    ],
+    "notes": "Kursi Besi/Metal · Thn 2019",
+    "parentAssetId": "kir-318747"
+  },
+  {
+    "id": "kir-245072",
+    "code": "KIB-245072",
+    "name": "Kursi Kantor",
+    "category": "Furnitur",
+    "brand": "yesnice",
+    "serial": "1.3.02.05.02.0001.003 · Reg.000004",
+    "status": "Active",
+    "position": [
+      3.12,
+      0.78,
+      1.4
+    ],
+    "notes": "Kursi Besi/Metal · Thn 2019",
+    "parentAssetId": "kir-103287"
+  },
+  {
+    "id": "kir-245073",
+    "code": "KIB-245073",
+    "name": "Kursi Kantor",
+    "category": "Furnitur",
+    "brand": "yesnice",
+    "serial": "1.3.02.05.02.0001.003 · Reg.000005",
+    "status": "Active",
+    "position": [
+      3.12,
+      0.78,
+      -0.1
+    ],
+    "notes": "Kursi Besi/Metal · Thn 2019",
+    "parentAssetId": "kir-150707"
+  },
+  {
+    "id": "kir-245074",
+    "code": "KIB-245074",
+    "name": "Kursi Kantor",
+    "category": "Furnitur",
+    "brand": "yesnice",
+    "serial": "1.3.02.05.02.0001.003 · Reg.000006",
+    "status": "Active",
+    "position": [
+      3.12,
       0.78,
       -1.55
     ],
-    "notes": "Pulau meja tengah sisi utara menghadap koridor"
+    "notes": "Kursi Besi/Metal · Thn 2019",
+    "parentAssetId": "kir-99945"
   },
   {
-    "id": "asset-020",
-    "code": "AST-020",
-    "name": "Printer Laser Warna",
-    "category": "Printer & Scanner",
-    "brand": "Canon imageCLASS LBP623",
-    "serial": "SN-CNN-623-02",
-    "status": "Broken",
+    "id": "kir-245075",
+    "code": "KIB-245075",
+    "name": "Kursi Kantor",
+    "category": "Furnitur",
+    "brand": "yesnice",
+    "serial": "1.3.02.05.02.0001.003 · Reg.000007",
+    "status": "Active",
+    "position": [
+      0.18,
+      0.5,
+      -4.18
+    ],
+    "notes": "Kursi Besi/Metal · Thn 2019"
+  },
+  {
+    "id": "kir-245076",
+    "code": "KIB-245076",
+    "name": "Kursi Kantor",
+    "category": "Furnitur",
+    "brand": "yesnice",
+    "serial": "1.3.02.05.02.0001.003 · Reg.000008",
+    "status": "Active",
+    "position": [
+      1.52,
+      0.5,
+      -4.18
+    ],
+    "notes": "Kursi Besi/Metal · Thn 2019"
+  },
+  {
+    "id": "kir-245078",
+    "code": "KIB-245078",
+    "name": "Kursi Kantor",
+    "category": "Furnitur",
+    "brand": "yesnice",
+    "serial": "1.3.02.05.02.0001.003 · Reg.000010",
+    "status": "Active",
+    "position": [
+      2.85,
+      0.5,
+      -2.78
+    ],
+    "notes": "Kursi Besi/Metal · Thn 2019"
+  },
+  {
+    "id": "kir-65445",
+    "code": "KIB-65445",
+    "name": "Meja Knap",
+    "category": "Furnitur",
+    "brand": "-",
+    "serial": "1.3.02.05.02.0001.012 · Reg.000001",
+    "status": "Active",
+    "position": [
+      3.42,
+      0.72,
+      3.25
+    ],
+    "notes": "Meja Telepon · Thn 2001"
+  },
+  {
+    "id": "kir-103287",
+    "code": "KIB-103287",
+    "name": "Meja Kerja 1/2 Biro,",
+    "category": "Furnitur",
+    "brand": "Victor OD3120D",
+    "serial": "1.3.02.05.02.0001.024 · Reg.000001",
+    "status": "Active",
+    "position": [
+      3.12,
+      0.78,
+      1.4
+    ],
+    "notes": "Meja Sisi Jendela 1 · Meja 1/2 Biro · Thn 2009"
+  },
+  {
+    "id": "kir-126102",
+    "code": "KIB-126102",
+    "name": "Kursi Kerja Putar tanganan",
+    "category": "Furnitur",
+    "brand": "Indachi D990M",
+    "serial": "1.3.02.05.02.0001.032 · Reg.000001",
+    "status": "Active",
+    "position": [
+      -3.18,
+      0.78,
+      2.45
+    ],
+    "notes": "Kursi Putar · Thn 2012",
+    "parentAssetId": "kir-65603"
+  },
+  {
+    "id": "kir-171112",
+    "code": "KIB-171112",
+    "name": "Kursi Kerja Putar Tanganan",
+    "category": "Furnitur",
+    "brand": "Donati DO 45",
+    "serial": "1.3.02.05.02.0001.032 · Reg.000001",
+    "status": "Active",
+    "position": [
+      -3.18,
+      0.78,
+      0.65
+    ],
+    "notes": "Kursi Putar · Thn 2014",
+    "parentAssetId": "kir-65604"
+  },
+  {
+    "id": "kir-171114",
+    "code": "KIB-171114",
+    "name": "Kursi Kerja Putar Tanganan",
+    "category": "Furnitur",
+    "brand": "Donati DO 45",
+    "serial": "1.3.02.05.02.0001.032 · Reg.000001",
+    "status": "Active",
+    "position": [
+      -3.18,
+      0.78,
+      -0.82
+    ],
+    "notes": "Kursi Putar · Thn 2014",
+    "parentAssetId": "kir-65606"
+  },
+  {
+    "id": "kir-171115",
+    "code": "KIB-171115",
+    "name": "Kursi Kerja Putar Tanganan",
+    "category": "Furnitur",
+    "brand": "Donati DO 45",
+    "serial": "1.3.02.05.02.0001.032 · Reg.000001",
+    "status": "Active",
+    "position": [
+      -3.18,
+      0.78,
+      -2.2
+    ],
+    "notes": "Kursi Putar · Thn 2014",
+    "parentAssetId": "kir-65607"
+  },
+  {
+    "id": "kir-184296",
+    "code": "KIB-184296",
+    "name": "Kursi Kerja Putar tanganan",
+    "category": "Furnitur",
+    "brand": "Indachi Fabel I N",
+    "serial": "1.3.02.05.02.0001.032 · Reg.000001",
+    "status": "Active",
+    "position": [
+      -0.14,
+      0.78,
+      1.45
+    ],
+    "notes": "Kursi Putar · Thn 2015 · Bag. Umum",
+    "parentAssetId": "kir-65608"
+  },
+  {
+    "id": "kir-184297",
+    "code": "KIB-184297",
+    "name": "Kursi Kerja Putar tanganan",
+    "category": "Furnitur",
+    "brand": "Indachi Fabel I N",
+    "serial": "1.3.02.05.02.0001.032 · Reg.000002",
+    "status": "Active",
+    "position": [
+      -0.14,
+      0.78,
+      0.05
+    ],
+    "notes": "Kursi Putar · Thn 2015 · Bag. Umum",
+    "parentAssetId": "kir-65609"
+  },
+  {
+    "id": "kir-184300",
+    "code": "KIB-184300",
+    "name": "Kursi Kerja Putar tanganan",
+    "category": "Furnitur",
+    "brand": "Indachi Fabel I N",
+    "serial": "1.3.02.05.02.0001.032 · Reg.000003",
+    "status": "Active",
+    "position": [
+      -0.14,
+      0.78,
+      -1.42
+    ],
+    "notes": "Kursi Putar · Thn 2015 · Bag. Umum",
+    "parentAssetId": "kir-65610"
+  },
+  {
+    "id": "kir-184303",
+    "code": "KIB-184303",
+    "name": "Kursi Kerja Putar tanganan",
+    "category": "Furnitur",
+    "brand": "Indachi Fabel I N",
+    "serial": "1.3.02.05.02.0001.032 · Reg.000006",
+    "status": "Active",
+    "position": [
+      1.04,
+      0.78,
+      1.25
+    ],
+    "notes": "Kursi Putar · Thn 2015 · Bag. Umum",
+    "parentAssetId": "kir-65613"
+  },
+  {
+    "id": "kir-404260",
+    "code": "KIB-404260",
+    "name": "Kursi kerja putar DEAN 60085 A-CH",
+    "category": "Furnitur",
+    "brand": "DEAN 60085 A-CH",
+    "serial": "1.3.02.05.02.0001.032 · Reg.000002",
+    "status": "Active",
+    "position": [
+      1.04,
+      0.78,
+      -0.25
+    ],
+    "notes": "Kursi Putar · Thn 2026 · Kursin Kerja Putar",
+    "parentAssetId": "kir-65615"
+  },
+  {
+    "id": "kir-150707",
+    "code": "KIB-150707",
+    "name": "Meja Komputer",
+    "category": "Komputer & Laptop",
+    "brand": "-",
+    "serial": "1.3.02.05.02.0001.039 · Reg.000001",
+    "status": "Active",
+    "position": [
+      3.12,
+      0.78,
+      -0.1
+    ],
+    "notes": "Meja Sisi Jendela 2 · Meja Komputer · Thn 1984 · RR Bag Protokol"
+  },
+  {
+    "id": "kir-99945",
+    "code": "KIB-99945",
+    "name": "Meja Komputer",
+    "category": "Komputer & Laptop",
+    "brand": "Victor CD3120",
+    "serial": "1.3.02.05.02.0001.039 · Reg.000001",
+    "status": "Active",
+    "position": [
+      3.12,
+      0.78,
+      -1.55
+    ],
+    "notes": "Meja Sisi Jendela 3 · Meja Komputer · Thn 2009"
+  },
+  {
+    "id": "kir-318738",
+    "code": "KIB-318738",
+    "name": "Sekat Meja Kerja",
+    "category": "Furnitur",
+    "brand": "-",
+    "serial": "1.3.02.05.02.0001.041 · Reg.000001",
+    "status": "Active",
     "position": [
       0.45,
-      1.18,
-      -1.45
+      1.2,
+      1.68
     ],
-    "notes": "Muncul kode error fuser E000; belum dapat digunakan mencetak"
+    "notes": "Partisi · Thn 2021 · Ruang adm Keuangan"
   },
   {
-    "id": "asset-021",
-    "code": "AST-021",
-    "name": "AC Split Dinding 2 PK",
-    "category": "Elektronik & AC",
-    "brand": "Daikin Inverter FTKQ50",
-    "serial": "SN-DKN-2PK-01",
+    "id": "kir-318739",
+    "code": "KIB-318739",
+    "name": "Sekat Meja Kerja",
+    "category": "Furnitur",
+    "brand": "-",
+    "serial": "1.3.02.05.02.0001.041 · Reg.000002",
     "status": "Active",
     "position": [
-      3.78,
-      2.52,
+      0.45,
+      1.2,
+      -1.95
+    ],
+    "notes": "Partisi · Thn 2021 · Ruang adm Keuangan"
+  },
+  {
+    "id": "kir-318743",
+    "code": "KIB-318743",
+    "name": "Sekat Meja Kerja",
+    "category": "Furnitur",
+    "brand": "-",
+    "serial": "1.3.02.05.02.0001.041 · Reg.000003",
+    "status": "Active",
+    "position": [
+      3.62,
+      1.12,
+      0
+    ],
+    "notes": "Partisi · Thn 2021 · sekat utara R.adm keu"
+  },
+  {
+    "id": "kir-373601",
+    "code": "KIB-373601",
+    "name": "AC 2 PK",
+    "category": "Elektronik & AC",
+    "brand": "Panasonic",
+    "serial": "1.3.02.05.02.0004.004 · Reg.000001",
+    "status": "Active",
+    "position": [
+      3.82,
+      2.55,
       0.15
     ],
-    "notes": "Terpasang di atas pilar tengah dinding jendela"
+    "notes": "A.C. Split · Thn 2023 · AC R. Adm & Keu"
   },
   {
-    "id": "asset-022",
-    "code": "AST-022",
-    "name": "PC Desktop Area Jendela 1",
-    "category": "Komputer & Laptop",
-    "brand": "Lenovo IdeaCentre 3",
-    "serial": "SN-LNV-IC3-09",
-    "status": "Active",
-    "position": [
-      2.95,
-      0.78,
-      1.35
-    ],
-    "notes": "Meja kerja deret jendela sisi timur"
-  },
-  {
-    "id": "asset-023",
-    "code": "AST-023",
-    "name": "PC Desktop Area Jendela 2",
-    "category": "Komputer & Laptop",
-    "brand": "Dell Inspiron 3910",
-    "serial": "SN-DLL-3910-15",
-    "status": "Active",
-    "position": [
-      2.95,
-      0.78,
-      -1.35
-    ],
-    "notes": "Meja kerja deret jendela sisi barat daya"
-  },
-  {
-    "id": "asset-024",
-    "code": "AST-024",
-    "name": "Lemari Arsip Vertikal Jendela",
-    "category": "Penyimpanan & Arsip",
-    "brand": "Alba FC-104",
-    "serial": "SN-ALB-104-06",
-    "status": "Active",
-    "position": [
-      3.38,
-      1.35,
-      3.35
-    ],
-    "notes": "Lemari arsip krem dekat partisi pojok istirahat"
-  },
-  {
-    "id": "asset-025",
-    "code": "AST-025",
-    "name": "Lemari Arsip Sliding Besar",
-    "category": "Penyimpanan & Arsip",
-    "brand": "Custom Interior",
-    "serial": "SN-INT-WRD-01",
-    "status": "Active",
-    "position": [
-      0.35,
-      1.35,
-      4.92
-    ],
-    "notes": "Lemari dinding 3 pintu geser krem dengan rak kayu terbuka di tengah"
-  },
-  {
-    "id": "asset-026",
-    "code": "AST-026",
-    "name": "UPS APC Back-UPS 650VA",
+    "id": "kir-373595",
+    "code": "KIB-373595",
+    "name": "Power Supply (2) UPS CE 1200",
     "category": "Elektronik & AC",
-    "brand": "APC BX650LI",
-    "serial": "SN-APC-650-01",
+    "brand": "ICA LINE INTERACTIVE",
+    "serial": "1.3.02.05.02.0006.018 · Reg.000003",
     "status": "Active",
     "position": [
-      0.05,
-      0.78,
-      3.12
+      -0.14,
+      0.14,
+      1.45
     ],
-    "notes": "Cadangan daya untuk PC All-in-One utama di bawah meja",
+    "notes": "Unit Power Supply/UPS · Thn 2023 · Power Supply (2)",
     "placement": "under_desk",
-    "storageDetail": "Bawah Meja Kanan",
-    "parentAssetId": "asset-014"
+    "storageDetail": "Di Bawah Meja Kerja · Dekat Stop Kontak",
+    "parentAssetId": "kir-65608",
+    "model3d": {
+      "shape": "ups",
+      "rotationY": 0,
+      "scale": 1
+    }
   },
   {
-    "id": "asset-027",
-    "code": "AST-027",
-    "name": "Harddisk Eksternal 2TB",
-    "category": "Komputer & Laptop",
-    "brand": "WD My Passport",
-    "serial": "SN-WD-2TB-03",
+    "id": "kir-373596",
+    "code": "KIB-373596",
+    "name": "Power Supply (2) UPS CE 1200",
+    "category": "Elektronik & AC",
+    "brand": "ICA LINE INTERACTIVE",
+    "serial": "1.3.02.05.02.0006.018 · Reg.000004",
     "status": "Active",
     "position": [
-      0.05,
-      0.78,
-      3.12
+      -0.14,
+      0.14,
+      0.05
     ],
-    "notes": "Backup arsip bulanan disimpan di laci meja utama",
-    "placement": "drawer",
-    "storageDetail": "Laci 1 Atas",
-    "parentAssetId": "asset-014"
+    "notes": "Unit Power Supply/UPS · Thn 2023 · Power Supply (2)",
+    "placement": "under_desk",
+    "storageDetail": "Di Bawah Meja Kerja · Dekat Stop Kontak",
+    "parentAssetId": "kir-65609",
+    "model3d": {
+      "shape": "ups",
+      "rotationY": 0,
+      "scale": 1
+    }
   },
   {
-    "id": "asset-028",
-    "code": "AST-028",
-    "name": "Proyektor Portabel Epson",
+    "id": "kir-373597",
+    "code": "KIB-373597",
+    "name": "Power Supply (2) UPS CE 1200",
     "category": "Elektronik & AC",
-    "brand": "Epson EB-E500",
-    "serial": "SN-EPS-E500-02",
+    "brand": "ICA LINE INTERACTIVE",
+    "serial": "1.3.02.05.02.0006.018 · Reg.000005",
+    "status": "Active",
+    "position": [
+      -0.14,
+      0.14,
+      -1.42
+    ],
+    "notes": "Unit Power Supply/UPS · Thn 2023 · Power Supply (2)",
+    "placement": "under_desk",
+    "storageDetail": "Di Bawah Meja Kerja · Dekat Stop Kontak",
+    "parentAssetId": "kir-65610",
+    "model3d": {
+      "shape": "ups",
+      "rotationY": 0,
+      "scale": 1
+    }
+  },
+  {
+    "id": "kir-373598",
+    "code": "KIB-373598",
+    "name": "Power Supply (2) UPS CE 1200",
+    "category": "Elektronik & AC",
+    "brand": "ICA LINE INTERACTIVE",
+    "serial": "1.3.02.05.02.0006.018 · Reg.000006",
+    "status": "Active",
+    "position": [
+      1.04,
+      0.14,
+      1.25
+    ],
+    "notes": "Unit Power Supply/UPS · Thn 2023 · Power Supply (2)",
+    "placement": "under_desk",
+    "storageDetail": "Di Bawah Meja Kerja · Dekat Stop Kontak",
+    "parentAssetId": "kir-65613",
+    "model3d": {
+      "shape": "ups",
+      "rotationY": 0,
+      "scale": 1
+    }
+  },
+  {
+    "id": "kir-373599",
+    "code": "KIB-373599",
+    "name": "Power Supply (2) UPS CE 1200",
+    "category": "Elektronik & AC",
+    "brand": "ICA LINE INTERACTIVE",
+    "serial": "1.3.02.05.02.0006.018 · Reg.000007",
+    "status": "Active",
+    "position": [
+      1.04,
+      0.14,
+      -0.25
+    ],
+    "notes": "Unit Power Supply/UPS · Thn 2023 · Power Supply (2)",
+    "placement": "under_desk",
+    "storageDetail": "Di Bawah Meja Kerja · Dekat Stop Kontak",
+    "parentAssetId": "kir-65615",
+    "model3d": {
+      "shape": "ups",
+      "rotationY": 0,
+      "scale": 1
+    }
+  },
+  {
+    "id": "kir-397892",
+    "code": "KIB-397892",
+    "name": "Dispenser Polytron PWC 778WUV",
+    "category": "Elektronik & AC",
+    "brand": "Polytron PWC 778WUV",
+    "serial": "1.3.02.05.02.0006.038 · Reg.000001",
+    "status": "Active",
+    "position": [
+      -1.32,
+      1.06,
+      -4.95
+    ],
+    "notes": "Dispenser · Thn 2025 · Dispenser Galon Bawah"
+  },
+  {
+    "id": "kir-245353",
+    "code": "KIB-245353",
+    "name": "Roller Blind",
+    "category": "Furnitur",
+    "brand": "-",
+    "serial": "1.3.02.05.02.0006.058 · Reg.000001",
     "status": "Maintenance",
     "position": [
-      0.35,
-      1.35,
-      4.92
+      3.92,
+      1.9,
+      -2.4
     ],
-    "notes": "Disimpan di lemari sliding; kabel HDMI cadangan perlu diganti",
-    "placement": "inside_cabinet",
-    "storageDetail": "Rak Tengah Pintu 2",
-    "parentAssetId": "asset-025"
+    "notes": "Vertikal Blind · Thn 2019 · R. subbag acara"
   },
   {
-    "id": "asset-029",
-    "code": "AST-029",
-    "name": "Router Cadangan Mikrotik",
-    "category": "Elektronik & AC",
-    "brand": "Mikrotik hEX S",
-    "serial": "SN-MKT-HEX-04",
+    "id": "kir-373822",
+    "code": "KIB-373822",
+    "name": "Lemari arsip (Custom)",
+    "category": "Penyimpanan & Arsip",
+    "brand": "CUSTOM",
+    "serial": "1.3.02.05.03.0007.007 · Reg.000001",
     "status": "Active",
     "position": [
-      0.35,
-      1.35,
-      4.92
+      0.55,
+      1.48,
+      -5.2
     ],
-    "notes": "Perangkat jaringan cadangan tersimpan rapi di lemari",
+    "notes": "Lemari Buku Arsip Untuk Arsip Dinamis · Thn 2023 · Lemari arsip Sisi Selatan"
+  },
+  {
+    "id": "kir-93123",
+    "code": "KIB-93123",
+    "name": "PC Unit",
+    "category": "Komputer & Laptop",
+    "brand": "-",
+    "serial": "1.3.02.10.01.0002.001 · Reg.000001",
+    "status": "Active",
+    "position": [
+      -3.18,
+      0.78,
+      2.45
+    ],
+    "notes": "P.C Unit · Thn 2009 · Pemkot Yk",
+    "parentAssetId": "kir-65603"
+  },
+  {
+    "id": "kir-183579",
+    "code": "KIB-183579",
+    "name": "Komputer PC",
+    "category": "Komputer & Laptop",
+    "brand": "Asus D310MT",
+    "serial": "1.3.02.10.01.0002.001 · Reg.000001",
+    "status": "Active",
+    "position": [
+      -3.18,
+      0.78,
+      0.65
+    ],
+    "notes": "P.C Unit · Thn 2015 · 002/BA-ST/X/2015",
+    "parentAssetId": "kir-65604"
+  },
+  {
+    "id": "kir-245060",
+    "code": "KIB-245060",
+    "name": "PC ALL in one",
+    "category": "Komputer & Laptop",
+    "brand": "asus EETOP V222UAK",
+    "serial": "1.3.02.10.01.0002.001 · Reg.000001",
+    "status": "Active",
+    "position": [
+      -3.18,
+      0.78,
+      -0.82
+    ],
+    "notes": "P.C Unit · Thn 2019",
+    "parentAssetId": "kir-65606"
+  },
+  {
+    "id": "kir-312696",
+    "code": "KIB-312696",
+    "name": "PC All In One",
+    "category": "Komputer & Laptop",
+    "brand": "ASUS",
+    "serial": "1.3.02.10.01.0002.001 · Reg.000001",
+    "status": "Active",
+    "position": [
+      -3.18,
+      0.78,
+      -2.2
+    ],
+    "notes": "P.C Unit · Thn 2021 · Sub. Bag. Admtrasi",
+    "parentAssetId": "kir-65607"
+  },
+  {
+    "id": "kir-322735",
+    "code": "KIB-322735",
+    "name": "PC Unit",
+    "category": "Komputer & Laptop",
+    "brand": "asus EETOP V222FAK-BA541T",
+    "serial": "1.3.02.10.01.0002.001 · Reg.000002",
+    "status": "Active",
+    "position": [
+      -0.14,
+      0.78,
+      1.45
+    ],
+    "notes": "P.C Unit · Thn 2021 · R. Adm Keu",
+    "parentAssetId": "kir-65608"
+  },
+  {
+    "id": "kir-322736",
+    "code": "KIB-322736",
+    "name": "PC Unit",
+    "category": "Komputer & Laptop",
+    "brand": "asus EETOP V222FAK-BA541T",
+    "serial": "1.3.02.10.01.0002.001 · Reg.000003",
+    "status": "Active",
+    "position": [
+      -0.14,
+      0.78,
+      0.05
+    ],
+    "notes": "P.C Unit · Thn 2021 · R. Adm Keu",
+    "parentAssetId": "kir-65609"
+  },
+  {
+    "id": "kir-336170",
+    "code": "KIB-336170",
+    "name": "Komputer Unit",
+    "category": "Komputer & Laptop",
+    "brand": "acer",
+    "serial": "1.3.02.10.01.0002.001 · Reg.000001",
+    "status": "Active",
+    "position": [
+      -0.14,
+      0.78,
+      -1.42
+    ],
+    "notes": "P.C Unit · Thn 2022 · R. Adm & Keu",
+    "parentAssetId": "kir-65610"
+  },
+  {
+    "id": "kir-336184",
+    "code": "KIB-336184",
+    "name": "PC. Unit AIO Lenovo IDEA AIO",
+    "category": "Komputer & Laptop",
+    "brand": "Lenovo",
+    "serial": "1.3.02.10.01.0002.001 · Reg.000002",
+    "status": "Active",
+    "position": [
+      1.04,
+      0.78,
+      1.25
+    ],
+    "notes": "P.C Unit · Thn 2022 · R. Adm & Keu",
+    "parentAssetId": "kir-65613"
+  },
+  {
+    "id": "kir-337105",
+    "code": "KIB-337105",
+    "name": "PC AIO Lenovo",
+    "category": "Komputer & Laptop",
+    "brand": "Lenovo",
+    "serial": "1.3.02.10.01.0002.001 · Reg.000003",
+    "status": "Active",
+    "position": [
+      1.04,
+      0.78,
+      -0.25
+    ],
+    "notes": "P.C Unit · Thn 2022 · R keuangan",
+    "parentAssetId": "kir-65615"
+  },
+  {
+    "id": "kir-343697",
+    "code": "KIB-343697",
+    "name": "PC-AIO LENOVO (comm)-V50a",
+    "category": "Komputer & Laptop",
+    "brand": "PC-AIO LENOVO",
+    "serial": "1.3.02.10.01.0002.001 · Reg.000004",
+    "status": "Active",
+    "position": [
+      2.95,
+      0.78,
+      -3.72
+    ],
+    "notes": "P.C Unit · Thn 2022 · komputer Unit (PC- ALL In One)",
+    "parentAssetId": "kir-318745"
+  },
+  {
+    "id": "kir-361827",
+    "code": "KIB-361827",
+    "name": "Komputer Unit",
+    "category": "Komputer & Laptop",
+    "brand": "AXIOO MYPC L3 (16N5-22)",
+    "serial": "1.3.02.10.01.0002.001 · Reg.000001",
+    "status": "Active",
+    "position": [
+      1.04,
+      0.78,
+      -1.68
+    ],
+    "notes": "P.C Unit · Thn 2023 · Komputer unit",
+    "parentAssetId": "kir-318746"
+  },
+  {
+    "id": "kir-309166",
+    "code": "KIB-309166",
+    "name": "Notebook",
+    "category": "Komputer & Laptop",
+    "brand": "DELL Inspiron",
+    "serial": "1.3.02.10.01.0002.003 · Reg.000001",
+    "status": "Active",
+    "position": [
+      2.95,
+      0.78,
+      -3.72
+    ],
+    "notes": "Note Book · Thn 2021 · Bagian Administrasi Keuangan",
+    "parentAssetId": "kir-318745"
+  },
+  {
+    "id": "kir-336190",
+    "code": "KIB-336190",
+    "name": "Hardisk Eksternal Seagate",
+    "category": "Penyimpanan Data",
+    "brand": "seagate",
+    "serial": "1.3.02.10.02.0001.012 · Reg.000001",
+    "status": "Active",
+    "position": [
+      -3.18,
+      0.54,
+      2.45
+    ],
+    "notes": "Hard Disk · Thn 2022 · R Adm & Keu",
+    "placement": "drawer",
+    "storageDetail": "Laci Meja Staf 1 (Media Backup)",
+    "parentAssetId": "kir-65603",
+    "model3d": {
+      "shape": "hardisk_eksternal",
+      "rotationY": 0,
+      "scale": 1
+    }
+  },
+  {
+    "id": "kir-336198",
+    "code": "KIB-336198",
+    "name": "Hardisk Eksternal Seagate",
+    "category": "Penyimpanan Data",
+    "brand": "Seagate",
+    "serial": "1.3.02.10.02.0001.012 · Reg.000002",
+    "status": "Active",
+    "position": [
+      -3.18,
+      0.54,
+      0.65
+    ],
+    "notes": "Hard Disk · Thn 2022 · R Adm & Keu",
+    "placement": "drawer",
+    "storageDetail": "Laci Meja Staf 2 (Media Backup)",
+    "parentAssetId": "kir-65604",
+    "model3d": {
+      "shape": "hardisk_eksternal",
+      "rotationY": 0,
+      "scale": 1
+    }
+  },
+  {
+    "id": "kir-336199",
+    "code": "KIB-336199",
+    "name": "Hardisk Eksternal Seagate",
+    "category": "Penyimpanan Data",
+    "brand": "Seagate",
+    "serial": "1.3.02.10.02.0001.012 · Reg.000003",
+    "status": "Active",
+    "position": [
+      -3.18,
+      0.54,
+      -0.82
+    ],
+    "notes": "Hard Disk · Thn 2022 · R Adm & Keu",
+    "placement": "drawer",
+    "storageDetail": "Laci Meja Staf 3 (Media Backup)",
+    "parentAssetId": "kir-65606",
+    "model3d": {
+      "shape": "hardisk_eksternal",
+      "rotationY": 0,
+      "scale": 1
+    }
+  },
+  {
+    "id": "kir-373600",
+    "code": "KIB-373600",
+    "name": "LG Monitor",
+    "category": "Komputer & Laptop",
+    "brand": "LG",
+    "serial": "1.3.02.10.02.0003.002 · Reg.000001",
+    "status": "Active",
+    "position": [
+      0.45,
+      0.78,
+      2.95
+    ],
+    "notes": "Monitor · Thn 2023 · Monitor komputer ( R. Adm &  Keu )",
+    "parentAssetId": "kir-318747"
+  },
+  {
+    "id": "kir-183039",
+    "code": "KIB-183039",
+    "name": "Printer Inkjet",
+    "category": "Printer & Scanner",
+    "brand": "EPSON Printer (L120)",
+    "serial": "1.3.02.10.02.0003.003 · Reg.000001",
+    "status": "Active",
+    "position": [
+      0.45,
+      1.24,
+      0.85
+    ],
+    "notes": "Printer (Peralatan Personal Komputer) · Thn 2015 · Bag. Dalbang"
+  },
+  {
+    "id": "kir-322759",
+    "code": "KIB-322759",
+    "name": "Print/Scan",
+    "category": "Printer & Scanner",
+    "brand": "Brother",
+    "serial": "1.3.02.10.02.0003.003 · Reg.000002",
+    "status": "Active",
+    "position": [
+      0.45,
+      1.24,
+      -1.62
+    ],
+    "notes": "Printer (Peralatan Personal Komputer) · Thn 2021 · R admin dan Keu"
+  },
+  {
+    "id": "kir-343703",
+    "code": "KIB-343703",
+    "name": "Print Scan copy Brother DCP-T720DW",
+    "category": "Printer & Scanner",
+    "brand": "BROTHER DCP-T720DW",
+    "serial": "1.3.02.10.02.0003.003 · Reg.000001",
+    "status": "Active",
+    "position": [
+      0.82,
+      0.84,
+      2.95
+    ],
+    "notes": "Printer (Peralatan Personal Komputer) · Thn 2022 · Print scan copy"
+  },
+  {
+    "id": "kir-343704",
+    "code": "KIB-343704",
+    "name": "Print Scan copy Brother DCP-T720DW",
+    "category": "Printer & Scanner",
+    "brand": "BROTHER DCP-T720DW",
+    "serial": "1.3.02.10.02.0003.003 · Reg.000002",
+    "status": "Active",
+    "position": [
+      -3.18,
+      0.84,
+      2.95
+    ],
+    "notes": "Printer (Peralatan Personal Komputer) · Thn 2022 · Print scan copy"
+  },
+  {
+    "id": "kir-343705",
+    "code": "KIB-343705",
+    "name": "EPSON L-3211",
+    "category": "Printer & Scanner",
+    "brand": "EPSON L3211",
+    "serial": "1.3.02.10.02.0003.003 · Reg.000004",
+    "status": "Active",
+    "position": [
+      3.15,
+      0.84,
+      -1.55
+    ],
+    "notes": "Printer (Peralatan Personal Komputer) · Thn 2022 · print scan copy"
+  },
+  {
+    "id": "kir-373590",
+    "code": "KIB-373590",
+    "name": "Printer All in One Epson",
+    "category": "Printer & Scanner",
+    "brand": "EPSON",
+    "serial": "1.3.02.10.02.0003.003 · Reg.000001",
+    "status": "Active",
+    "position": [
+      1.52,
+      0.84,
+      -4.88
+    ],
+    "notes": "Printer (Peralatan Personal Komputer) · Thn 2023 · Ruang Adm dan Keu"
+  },
+  {
+    "id": "kir-390008",
+    "code": "KIB-390008",
+    "name": "Scanner ADF Plustek PS 396",
+    "category": "Printer & Scanner",
+    "brand": "Plustek PS 396",
+    "serial": "1.3.02.10.02.0003.004 · Reg.000001",
+    "status": "Active",
+    "position": [
+      0.45,
+      1.24,
+      -0.72
+    ],
+    "notes": "Scanner (Peralatan Personal Komputer) · Thn 2024 · scanner"
+  },
+  {
+    "id": "kir-133062",
+    "code": "KIB-133062",
+    "name": "Hardisk Eksternal Seagate",
+    "category": "Penyimpanan Data",
+    "brand": "Seagete",
+    "serial": "1.3.02.10.02.0003.017 · Reg.000001",
+    "status": "Active",
+    "position": [
+      -3.52,
+      0.78,
+      3.75
+    ],
+    "notes": "External/ Portable Hardisk · Thn 2012 · BM",
     "placement": "inside_cabinet",
-    "storageDetail": "Rak Atas Kiri",
-    "parentAssetId": "asset-025"
+    "storageDetail": "Laci 2 Filing Cabinet Besi (Arsip BM)",
+    "parentAssetId": "kir-146557",
+    "model3d": {
+      "shape": "hardisk_eksternal",
+      "rotationY": 0,
+      "scale": 1
+    }
   }
 ]

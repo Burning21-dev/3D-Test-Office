@@ -152,9 +152,15 @@ export function OfficeCanvas({ activeRoom, visibleAssets }: OfficeCanvasProps) {
           onSurfaceClick={handleSurfaceClick}
         />
 
-        {/* Placed 3D Asset Objects */}
-        {visibleAssets.map((asset) =>
-          asset.model3d && asset.model3d.shape !== 'none' ? (
+        {/* Placed 3D Asset Objects (enclosed drawer/cabinet meshes reveal in X-Ray mode or when selected) */}
+        {visibleAssets.map((asset) => {
+          if (!asset.model3d || asset.model3d.shape === 'none') return null;
+          const isEnclosedHidden =
+            asset.placement === 'drawer' || asset.placement === 'inside_cabinet';
+          if (isEnclosedHidden && !xrayMode && asset.id !== selectedAssetId) {
+            return null;
+          }
+          return (
             <AssetModel3DMesh
               key={`mesh-${asset.id}`}
               model3d={asset.model3d}
@@ -165,8 +171,8 @@ export function OfficeCanvas({ activeRoom, visibleAssets }: OfficeCanvasProps) {
               onSelect={() => selectAsset(asset.id, true)}
               onHover={(hovered) => setHoveredAsset(hovered ? asset.id : null)}
             />
-          ) : null
-        )}
+          );
+        })}
 
         {/* Hotspot Pins: Expanded Individual Pins in X-Ray Mode vs Smart Clustered Pins in Normal Mode */}
         {xrayMode && xrayPositions

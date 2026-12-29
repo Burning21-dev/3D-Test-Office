@@ -1,25 +1,21 @@
 # Peta Aset Kantor 3D (Interactive 3D Office Asset Map)
 
-Aplikasi pemetaan aset kantor 3D interaktif berbasis **Vite, React, TypeScript, Three.js, React Three Fiber, Drei, Zustand, dan SheetJS**. Dirancang standalone (tanpa backend eksternal) sehingga mudah di-deploy ke Vercel, Netlify, atau diimpor ke Lovable.
+Aplikasi pemetaan aset kantor 3D interaktif berbasis **Vite, React, TypeScript, Three.js, React Three Fiber, Drei, Zustand, dan SheetJS** dengan dukungan penuh format **KIR (Kartu Inventaris Ruangan)** Excel. Dirancang standalone (tanpa backend eksternal) sehingga siap di-deploy ke Vercel, Netlify, atau Lovable.
 
 ## Fitur Utama
-- **Landing Page (`Beranda`) Interaktif**:
-  - Menampilkan pratinjau 3D turntable interaktif langsung di hero untuk memutar 9 model aset `.glb`, ringkasan metrik ruang kerja real-time, katalog model `.glb`, serta navigasi cepat ke **Peta 3D** dan **Master Data**.
-- **9 Model Aset 3D `.glb` Siap Pakai (`public/models/*.glb`)**:
-  - Tersedia file glTF 2.0 biner ringan yang siap dipasang di peta 3D maupun diunduh langsung:
-    - `printer.glb`, `meja.glb`, `kursi.glb`, `mesin-ketik.glb`, `hardisk-eksternal.glb`, `kamera.glb`, `ups.glb`, `cpu.glb`, `monitor.glb`.
-  - Dilengkapi generator ulang lewat `npm run generate-glbs`, plus dukungan upload `.glb` custom dengan pengaturan **Rotasi (`0°–355°`)** dan **Skala (`0.5x–2.0x`)**.
+- **Data Nyata 79 Aset KIR (`Ruang Subag Keuangan — Lt. 1 Sayap Barat`) & Parser Excel KIR Otomatis**:
+  - Mendukung unggah langsung file Excel **Kartu Inventaris Ruangan (KIR)** pemerintahan (otomatis mendeteksi metadata `Nama Ruangan`, header 2 baris `Merk / Type` + `Tahun Perolehan`, `ID KIB`, `Kode Barang`, `Nomor Register`, `Kondisi`, kategori, dan model `.glb`).
+  - Seluruh 79 aset KIR ruangan utama sudah dipetakan ke zona nyata sesuai foto ruangan, lengkap dengan pengelompokan **Cluster Pin** untuk workstation, UPS di bawah meja, hardisk di dalam laci, serta mesin ketik di dalam lemari selatan.
+- **23 Model Aset 3D `.glb` (`public/models/*.glb`) + Ruang 3D (`public/office.glb`)**:
+  - Mencakup seluruh jenis aset KIR: `printer.glb`, `scanner.glb`, `pc-aio.glb`, `laptop.glb`, `monitor.glb`, `cpu.glb`, `meja.glb`, `meja-telepon.glb`, `kursi.glb`, `kursi-besi.glb`, `partisi.glb`, `lemari-kayu.glb`, `lemari-atas.glb`, `rak-arsip.glb`, `filing-cabinet.glb`, `ozonizer.glb`, `ups.glb`, `ac-split.glb`, `dispenser.glb`, `roller-blind.glb`, `hardisk-eksternal.glb`, `mesin-ketik.glb`, dan `kamera.glb`.
+  - Termasuk model ruang utuh `public/office.glb` (mendukung *smart cutaway walls* dan **Mode X-Ray** tembus pandang).
+  - Generator ulang tersedia lewat `npm run generate-glbs`.
 - **Menu Master Data Terpadu (`Master Data`)**:
-  - **Master Aset**: tabel inventaris lintas ruangan dengan pencarian, filter ruangan/kategori/status, tambah/edit/hapus aset, upload Excel/CSV, ekspor CSV, serta tombol lompat langsung ke posisi 3D.
-  - **Master Kategori**: tambah, ubah (otomatis memperbarui seluruh aset terkait), dan hapus kategori inventaris lengkap dengan prefix kode, model 3D `.glb` default, serta **Upload Excel/CSV** & **Ekspor CSV** kategori.
-  - **Katalog `.glb`**: pratinjau 360° untuk setiap model `.glb`, tombol unduh file `.glb`, dan tombol **Pasang di Peta 3D** langsung masuk Place Mode.
-- **Multi-Ruangan 3D & Mode X-Ray (Aset Dalam Laci / Bawah Meja / Lemari)**:
-  - Kelola banyak ruangan (**Ruang Kerja Utama**, **Ruang Rapat**, **Ruangan Kosong**, atau **Upload `.glb` ruangan**).
-  - Catat aset yang tersimpan di **Dalam Laci**, **Bawah Meja**, atau **Dalam Lemari**, dikelompokkan otomatis dengan **Cluster Pin bernomor** dan dapat ditinjau tembus pandang menggunakan **Mode X-Ray**.
-- **Sinkronisasi Excel, CSV & Cadangan JSON**:
-  - Impor file `.xlsx` / `.xls` / `.csv` per ruangan atau untuk Master Kategori.
-  - Ekspor **CSV** siap Excel dan cadangan penuh **JSON** (mencakup semua ruangan, master kategori, aset, posisi 3D, serta konfigurasi model).
-  - Sinkronisasi CLI juga tersedia: letakkan spreadsheet di `data/inventory.xlsx` (atau `.csv`), lalu jalankan `npm run sync-inventory`.
+  - **Master Aset**: kelola seluruh inventaris lintas ruangan, pencarian ID KIB/nama/laci/lemari, upload Excel KIR / CSV, ekspor CSV, dan lompat langsung ke posisi 3D.
+  - **Master Kategori**: tambah, edit (otomatis memperbarui aset terkait), dan hapus kategori inventaris lengkap dengan *prefix kode*, model `.glb` default, serta upload/ekspor Excel/CSV.
+  - **Katalog `.glb`**: pratinjau turntable 360° untuk seluruh 23 model `.glb`, tombol unduh file `.glb`, dan tombol **Pasang di Peta 3D**.
+- **Landing Page (`Beranda`) Interaktif**:
+  - Pratinjau 3D turntable langsung di hero, metrik ruang kerja real-time, katalog 23 model `.glb` + unduh `office.glb`, serta navigasi cepat ke **Peta 3D** dan **Master Data**.
 
 ## Menjalankan Proyek
 ```bash
@@ -27,9 +23,10 @@ npm install
 npm run dev
 ```
 
-## Regenerasi 9 Model `.glb`
+## Sinkronisasi KIR Excel & Regenerasi `.glb`
 ```bash
-npm run generate-glbs
+npm run sync-inventory   # Konversi data/inventory.xlsx (KIR / CSV) -> src/data/assets.json
+npm run generate-glbs    # Regenerasi 23 public/models/*.glb + public/office.glb
 ```
 
 ## Build & Lint Produksi

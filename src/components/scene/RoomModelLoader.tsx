@@ -1,11 +1,12 @@
 import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { useGLTF } from '@react-three/drei';
-import type { ThreeEvent } from '@react-three/fiber';
+import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ProceduralOffice } from './ProceduralOffice';
 import { GenericOfficeRoom } from './GenericOfficeRoom';
 import { useAssetStore } from '../../store/useAssetStore';
+import { applyXrayToObject } from '../../utils/xrayMaterial';
 import type { RoomConfig, Vec3 } from '../../types/asset';
 
 const PUBLIC_GLB_URL = '/office.glb';
@@ -44,13 +45,24 @@ class GlbErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState>
 
 interface GlbModelViewProps {
   url: string;
+  xrayMode: boolean;
   interactiveSurface: boolean;
   onSurfaceHover: (point: Vec3 | null) => void;
   onSurfaceClick: (point: Vec3) => void;
 }
 
+function isObjectTreeVisible(obj: THREE.Object3D): boolean {
+  let cur: THREE.Object3D | null = obj;
+  while (cur) {
+    if (!cur.visible) return false;
+    cur = cur.parent;
+  }
+  return true;
+}
+
 function GlbModelView({
   url,
+  xrayMode,
   interactiveSurface,
   onSurfaceHover,
   onSurfaceClick,
@@ -61,21 +73,51 @@ function GlbModelView({
   const normalizedScene = useMemo(() => {
     const cloned = scene.clone(true);
     cloned.traverse((obj) => {
+      if (obj.name === 'furniture') {
+        obj.userData.xrayTarget = true;
+      }
       if ((obj as THREE.Mesh).isMesh) {
         const mesh = obj as THREE.Mesh;
         mesh.castShadow = true;
         mesh.receiveShadow = true;
+        if (Array.isArray(mesh.material)) {
+          mesh.material = mesh.material.map((m) => m.clone());
+        } else if (mesh.material) {
+          mesh.material = mesh.material.clone();
+        }
       }
     });
 
-    const box = new THREE.Box3().setFromObject(cloned);
-    if (!box.isEmpty()) {
-      const center = new THREE.Vector3();
-      box.getCenter(center);
-      cloned.position.set(-center.x, -box.min.y, -center.z);
+    // Only auto-recenter arbitrary third-party GLBs; our generated office.glb already uses exact room coordinates
+    const hasNamedCutaway = Boolean(cloned.getObjectByName('wall_neg_x'));
+    if (!hasNamedCutaway) {
+      const box = new THREE.Box3().setFromObject(cloned);
+      if (!box.isEmpty()) {
+        const center = new THREE.Vector3();
+        box.getCenter(center);
+        cloned.position.set(-center.x, -box.min.y, -center.z);
+      }
     }
     return cloned;
   }, [scene]);
+
+  useEffect(() => {
+    applyXrayToObject(normalizedScene, xrayMode);
+  }, [normalizedScene, xrayMode]);
+
+  useFrame(({ camera }) => {
+    const wNegX = normalizedScene.getObjectByName('wall_neg_x');
+    const wPosX = normalizedScene.getObjectByName('wall_pos_x');
+    const wNegZ = normalizedScene.getObjectByName('wall_neg_z');
+    const wPosZ = normalizedScene.getObjectByName('wall_pos_z');
+    if (wNegX) wNegX.visible = camera.position.x > -4.15;
+    if (wPosX) wPosX.visible = camera.position.x < 4.15;
+    if (wNegZ) wNegZ.visible = camera.position.z > -5.65;
+    if (wPosZ) wPosZ.visible = camera.position.z < 5.65;
+  });
+
+  const getVisibleHit = (intersections: THREE.Intersection[]) =>
+    intersections.find((item) => isObjectTreeVisible(item.object))?.point ?? null;
 
   const handlers = interactiveSurface
     ? {
@@ -84,10 +126,15 @@ function GlbModelView({
         },
         onPointerMove: (e: ThreeEvent<PointerEvent>) => {
           e.stopPropagation();
+          const p = getVisibleHit(e.intersections);
+          if (!p) {
+            onSurfaceHover(null);
+            return;
+          }
           onSurfaceHover([
-            Number(e.point.x.toFixed(2)),
-            Number(Math.max(0.02, e.point.y).toFixed(2)),
-            Number(e.point.z.toFixed(2)),
+            Number(p.x.toFixed(2)),
+            Number(Math.max(0.02, p.y).toFixed(2)),
+            Number(p.z.toFixed(2)),
           ]);
         },
         onPointerOut: () => onSurfaceHover(null),
@@ -100,10 +147,12 @@ function GlbModelView({
             if (dist > 6) return;
           }
           e.stopPropagation();
+          const p = getVisibleHit(e.intersections);
+          if (!p) return;
           onSurfaceClick([
-            Number(e.point.x.toFixed(2)),
-            Number(Math.max(0.02, e.point.y).toFixed(2)),
-            Number(e.point.z.toFixed(2)),
+            Number(p.x.toFixed(2)),
+            Number(Math.max(0.02, p.y).toFixed(2)),
+            Number(p.z.toFixed(2)),
           ]);
         },
       }
@@ -303,6 +352,7 @@ export function RoomModelLoader({
       <Suspense fallback={proceduralMainFallback}>
         <GlbModelView
           url={PUBLIC_GLB_URL}
+          xrayMode={xrayMode}
           interactiveSurface={interactiveSurface}
           onSurfaceHover={onSurfaceHover}
           onSurfaceClick={onSurfaceClick}

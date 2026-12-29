@@ -103,6 +103,17 @@ export function ImportConfirmModal({
             {counts.Maintenance} Perawatan, {counts.Broken} Rusak).
           </p>
 
+          {payload.detectedKir && (
+            <div className="sheet-ready-note" style={{ padding: '8px 10px', borderRadius: '6px', background: '#ecfdf8', border: '1px solid #99f6e4' }}>
+              <span>
+                <strong>Format KIR (Kartu Inventaris Ruangan) terdeteksi otomatis</strong> — ruang{' '}
+                <strong>{payload.suggestedRoomName}</strong>
+                {payload.suggestedFloorLabel ? ` (${payload.suggestedFloorLabel})` : ''}, kategori,
+                kondisi, dan model 3D .glb siap dipetakan.
+              </span>
+            </div>
+          )}
+
           {isBackup ? (
             <div className="modal-warning">
               <AlertTriangle size={17} style={{ flexShrink: 0, marginTop: '1px' }} />
